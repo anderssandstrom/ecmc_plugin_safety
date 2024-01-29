@@ -11,22 +11,14 @@
 #-
 #- Arguments
 #- [mandatory]
-#- PLUGIN_ID         = Plugin instansiation index, must be unique for each call
+#- PLUGIN_ID             = Plugin instansiation index, must be unique for each call
 #-
-#- [optional]
-#- AX                = Axis id, default 1
-#- BUFF_SIZE         = Buffer size, default 1000
-#- DBG               = Debug mode, default 1
-#- ENA               = Enable operation, default 1
-#- REPORT            = Printout plugin details, default 1
-
 #################################################################################
 
-#- Load plugin: MOTION
+#- Load plugin: Safety
 
-# Only allow call startup.cmd once. if more objects are needed then use addMotionObj.cmd directlly.
+# Might need differet paths for PSI and ESS.. must check
+epicsEnvSet(ECMC_PLUGIN_FILNAME,"$(ecmc_plugin_safety_DIR)/lib/${EPICS_HOST_ARCH=linux-x86_64}/libecmc_plugin_safety.so")
+epicsEnvSet(ECMC_PLUGIN_CONFIG,"DBG_PRINT=1;")
+${SCRIPTEXEC} ${ecmccfg_DIR}loadPlugin.cmd, "PLUGIN_ID=${PLUGIN_ID=0},FILE=${ECMC_PLUGIN_FILNAME},CONFIG='${ECMC_PLUGIN_CONFIG=""}', REPORT=${REPORT=1}"
 
-#- add One motion plugin object, only run startup once
-${ECMC_PLG_MOTION_INIT=""}${SCRIPTEXEC} $(ecmc_plugin_motion_DIR)addMotionObj.cmd "PLUGIN_ID=${PLUGIN_ID},AX=${AX=1},BUFF_SIZE=${BUFF_SIZE=1000},DBG=${DBG=1},ENA=${ENA=1},REPORT=${REPORT=1}"
- 
-epicsEnvSet("ECMC_PLG_MOTION_INIT" ,"#")

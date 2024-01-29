@@ -29,18 +29,22 @@ extern "C" {
 static int    lastEcmcError   = 0;
 static char*  lastConfStr         = NULL;
 
+static alreadyLoaded = 0;
 /** Optional. 
  *  Will be called once after successfull load into ecmc.
  *  Return value other than 0 will be considered error.
  *  configStr can be used for configuration parameters.
  **/
-int safetyConstruct(char *configStr)
+int safetyConstruct(const char *configStr)
 {
-  //This module is allowed to load several times so no need to check if loaded
-
-  // create FFT object and register data callback
-  lastConfStr = strdup(configStr);
-  return createSafetyGroup(configStr);
+  
+  if(alreadyLoaded) {
+    return  ECMC_PLUGIN_ALREADY_LOADED_ERROR_CODE;
+  }
+  
+  lastConfStr = strdup(configStr);  
+  alreadyLoaded = 1;
+  return 0;
 }
 
 /** Optional function.
@@ -71,7 +75,7 @@ int safetyRealtime(int ecmcError)
  *  (for example ecmc PLC variables are defined only at enter of realtime)
  **/
 int safetyEnterRT(){
-  return linkDataToSafetyObjs();
+  return linkDataToSafetyGroups();
 }
 
 /** Optional function.
@@ -117,8 +121,6 @@ struct ecmcPluginData pluginDataDef = {
   .desc = "Safety plugin.",
   // Option description
   .optionDesc = "\n    "ECMC_PLUGIN_DBG_PRINT_OPTION_CMD"<1/0>                : Enables/disables printouts from plugin, default = disabled.\n"
-                "    "ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD"<ec entry>       : EtherCat entry input for ramp down cmd (bit).\n"
-                "    "ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry output for all axes standstill status (bit).\n"
                 ,
   // Plugin version
   .version = ECMC_PLUGIN_VERSION,

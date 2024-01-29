@@ -37,6 +37,19 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlAxis.cmd, "FILE=./cfg/axis.yaml,LIMIT=1
 #
 ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlPlc.cmd, "FILE=./plc/plc_cfg.yaml,LIMIT=5000,TYPE=1"
 
+
+##############################################################################
+## Load safety plugin
+#
+#- PLUGIN_ID             = Plugin instansiation index, must be unique for each call
+
+require ecmc_plugin_safety sandst_a "PLUGIN_ID=0"
+
+ecmcAddSafetyGroup("first","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE.0","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE.0",500)
+ecmcAddAxisToSafetyGroup("first",-10)
+ecmcAddAxisToSafetyGroup("first",0)
+ecmcAddAxisToSafetyGroup("first",1)
+
 ##############################################################################
 ############# Configure diagnostics:
 

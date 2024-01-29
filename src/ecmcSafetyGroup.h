@@ -28,9 +28,12 @@ class ecmcSafetyGroup : public asynPortDriver {
    *    - bad_alloc
    *    - out_of_range
   */
-  ecmcSafetyGroup(int   objIndex,    // index of this object  
-                  char* configStr,
+  ecmcSafetyGroup(const char *name,
+                  const char *ec_rampdown_cmd,
+                  const char *ec_standstill_status,
+                  int time_delay_ms,
                   char* portName);
+                      
   ~ecmcSafetyGroup();  
 
   // Call just before realtime because then all data sources should be available
@@ -38,9 +41,10 @@ class ecmcSafetyGroup : public asynPortDriver {
   void                  addAxis(int axisId);
   void                  execute();
   virtual asynStatus    readInt32(asynUser *pasynUser, epicsInt32 *value);
+  std::string           getName();
 
  private:
-  void                  parseConfigStr(char *configStr);
+  //void                  parseConfigStr(char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
@@ -56,8 +60,12 @@ class ecmcSafetyGroup : public asynPortDriver {
   //
   int                   status_;
   int                   axesCounter_;
-  static std::vector<ecmcAxisBase*>  axes_;
-  
+
+  std::vector<ecmcAxisBase*>  axes_;
+  std::string           name_;
+  std::string           ecRampDownCmdName_;
+  std::string           ecAxesStandStillStat_;
+  int                   delayMs_;
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);

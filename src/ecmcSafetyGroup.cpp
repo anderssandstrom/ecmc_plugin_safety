@@ -34,10 +34,12 @@ extern DBBASE *pdbbase;
  *    - invalid_argument
  *    - runtime_error
 */
-ecmcSafetyGroup::ecmcSafetyGroup(int   objIndex,       // index of this object (if several is created)
-                 char* configStr,
-                 char* portName) 
-                  : asynPortDriver(portName,
+ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
+                                 const char *ec_rampdown_cmd,
+                                 const char *ec_standstill_status,
+                                 int time_delay_ms,
+                                 char* portName) 
+                : asynPortDriver(portName,
                    1, /* maxAddr */
                    asynInt32Mask | asynFloat64Mask | asynFloat32ArrayMask |
                    asynFloat64ArrayMask | asynEnumMask | asynDrvUserMask |
@@ -52,62 +54,50 @@ ecmcSafetyGroup::ecmcSafetyGroup(int   objIndex,       // index of this object (
                    0, /* Default priority */
                    0) /* Default stack size */
                    {
-    
-  status_              = 0;
-  asynStatusId_        = -1;
-  axesCounter_         = 0;
-  ecmcSampleRateHz_    = getEcmcSampleRate();
-  dataSourcesLinked_   = 0;
+  name_                 = name;
+  ecRampDownCmdName_    = ec_rampdown_cmd;
+  ecAxesStandStillStat_ = ec_standstill_status;
+  delayMs_              = time_delay_ms;
+  status_               = 0;
+  asynStatusId_         = -1;
+  axesCounter_          = 0;
+  ecmcSampleRateHz_     = getEcmcSampleRate();
+  dataSourcesLinked_    = 0;
   // Config defaults
-  cfgDbgMode_          = 0;
+  cfgDbgMode_           = 0;
 
-  parseConfigStr(configStr); // Assigns all configs
   initAsyn();
 }
 
 ecmcSafetyGroup::~ecmcSafetyGroup() {   
 }
 
-void ecmcSafetyGroup::parseConfigStr(char *configStr) {
-
-  // check config parameters
-  if (configStr && configStr[0]) {    
-    char *pOptions = strdup(configStr);
-    char *pThisOption = pOptions;
-    char *pNextOption = pOptions;
-    
-    while (pNextOption && pNextOption[0]) {
-      pNextOption = strchr(pNextOption, ';');
-      if (pNextOption) {
-        *pNextOption = '\0'; /* Terminate */
-        pNextOption++;       /* Jump to (possible) next */
-      }
-      
-      // ECMC_PLUGIN_DBG_PRINT_OPTION_CMD (1/0)
-      if (!strncmp(pThisOption, ECMC_PLUGIN_DBG_PRINT_OPTION_CMD, strlen(ECMC_PLUGIN_DBG_PRINT_OPTION_CMD))) {
-        pThisOption += strlen(ECMC_PLUGIN_DBG_PRINT_OPTION_CMD);
-        cfgDbgMode_ = atoi(pThisOption);
-      } 
-
-      // ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD (string)
-      if (!strncmp(pThisOption, ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD))) {
-        pThisOption += strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD);
-        printf("RAMP_DOWN_CMD=%s",pThisOption);
-        //cfgDbgMode_ = atoi(pThisOption);
-      } 
-
-      // ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD (string)
-      if (!strncmp(pThisOption, ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD))) {
-        pThisOption += strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD);
-        printf("STANDSTILL_STAT=%s",pThisOption);
-        //cfgDbgMode_ = atoi(pThisOption);
-      } 
-
-      pThisOption = pNextOption;
-    }
-    free(pOptions);
-  }
-}
+//void ecmcSafetyGroup::parseConfigStr(char *configStr) {
+//
+//  // check config parameters
+//  if (configStr && configStr[0]) {    
+//    char *pOptions = strdup(configStr);
+//    char *pThisOption = pOptions;
+//    char *pNextOption = pOptions;
+//    
+//    while (pNextOption && pNextOption[0]) {
+//      pNextOption = strchr(pNextOption, ';');
+//      if (pNextOption) {
+//        *pNextOption = '\0'; /* Terminate */
+//        pNextOption++;       /* Jump to (possible) next */
+//      }
+//      
+//      // ECMC_PLUGIN_DBG_PRINT_OPTION_CMD (1/0)
+//      if (!strncmp(pThisOption, ECMC_PLUGIN_DBG_PRINT_OPTION_CMD, strlen(ECMC_PLUGIN_DBG_PRINT_OPTION_CMD))) {
+//        pThisOption += strlen(ECMC_PLUGIN_DBG_PRINT_OPTION_CMD);
+//        cfgDbgMode_ = atoi(pThisOption);
+//      } 
+//
+//      pThisOption = pNextOption;
+//    }
+//    free(pOptions);
+//  }
+//}
 
 void ecmcSafetyGroup::connectToDataSource() {
   ///* Check if already linked (one call to enterRT per loaded FFT lib (FFT object))
@@ -194,6 +184,10 @@ void ecmcSafetyGroup::addAxis(int axisId) {
   }
 
   return;
+}
+
+std::string ecmcSafetyGroup::getName() {
+  return name_;
 }
 
 uint8_t   ecmcSafetyGroup::getUint8(uint8_t* data) {
