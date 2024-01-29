@@ -3,9 +3,9 @@
 * ecmc is distributed subject to a Software License Agreement found
 * in file LICENSE that is included with this distribution. 
 *
-*  ecmcMotionPlgWrap.cpp
+*  ecmcSafetyPlgWrap.cpp
 *
-*  Created on: july 10, 2023
+*  Created on: jan 29, 2024
 *      Author: anderssandstrom
 *      Credits to  https://github.com/sgreg/dynamic-loading 
 *
@@ -17,104 +17,82 @@
 #include <vector>
 #include <stdexcept>
 #include <string>
-#include "ecmcMotionPlgWrap.h"
-#include "ecmcMotionPlg.h"
+#include "ecmcSafetyGroupPlgWrap.h"
+#include "ecmcSafetyGroupPlg.h"
 
 #define ECMC_PLUGIN_MAX_PORTNAME_CHARS 64
-#define ECMC_PLUGIN_PORTNAME_PREFIX "PLUGIN.MOTION"
+#define ECMC_PLUGIN_PORTNAME_PREFIX "PLUGIN.SAFETY"
 
-static std::vector<ecmcMotionPlg*>  motionObjs;
-static int                    motionObjCounter = 0;
-static char                   portNameBuffer[ECMC_PLUGIN_MAX_PORTNAME_CHARS];
+static std::vector<ecmcSafetyGroupPlg*>  safetyGroups;
+static int safetyGroupsCounter = 0;
+static char portNameBuffer[ECMC_PLUGIN_MAX_PORTNAME_CHARS];
 
-int createMotionObj(char* configStr) {
+int createSafetyGroup(char* configStr) {
 
-  // create new ecmcMotionPlg object
-  ecmcMotionPlg* motionObj = NULL;
+  // create new ecmcSafetyGroupPlg object
+  ecmcSafetyGroupPlg* safetyGroup = NULL;
 
   // create asynport name for new object ()
   memset(portNameBuffer, 0, ECMC_PLUGIN_MAX_PORTNAME_CHARS);
   snprintf (portNameBuffer, ECMC_PLUGIN_MAX_PORTNAME_CHARS,
-            ECMC_PLUGIN_PORTNAME_PREFIX "_%d", motionObjCounter);
+            ECMC_PLUGIN_PORTNAME_PREFIX "_%d", safetyGroupsCounter);
   try {
-    motionObj = new ecmcMotionPlg(motionObjCounter, configStr, portNameBuffer);
+    safetyGroup = new ecmcSafetyGroupPlg(safetyGroupsCounter, configStr, portNameBuffer);
   }
   catch(std::exception& e) {
-    if(motionObj) {
-      delete motionObj;
+    if(safetyGroup) {
+      delete safetyGroup;
     }
     printf("Exception: %s. Plugin will unload.\n",e.what());
-    return ECMC_PLUGIN_MOTION_ERROR_CODE;
+    return ECMC_PLUGIN_SAFETY_ERROR_CODE;
   }
   
-  motionObjs.push_back(motionObj);
-  motionObjCounter++;
+  safetyGroups.push_back(safetyGroup);
+  safetyGroupsCounter++;
 
   return 0;
 }
 
-void deleteAllMotionObjs() {
-  for(std::vector<ecmcMotionPlg*>::iterator pMotionObj = motionObjs.begin(); pMotionObj != motionObjs.end(); ++pMotionObj) {
-    if(*pMotionObj) {
-      delete (*pMotionObj);
+void deleteAllsafetyGroups() {
+  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+    if(*psafetyGroup) {
+      delete (*psafetyGroup);
     }
   }
 }
 
-int  linkDataTomotionObjs() {
-  for(std::vector<ecmcMotionPlg*>::iterator pMotionObj = motionObjs.begin(); pMotionObj != motionObjs.end(); ++pMotionObj) {
-    if(*pMotionObj) {
+int addMotionAxis(int safetyGroupIndex, int axisIndex) {
+  try {
+    safetyGroups.at(safetyGroupIndex)->addAxis(axisIndex);
+  }
+  catch(std::exception& e) {
+    printf("Exception: %s. Safety object index out of range.\n",e.what());
+    return ECMC_PLUGIN_SAFETY_ERROR_CODE;
+  }
+  return 0;
+}
+
+int  linkDataToSafetyGroups() {
+  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+    if(*psafetyGroup) {
       try {
-        (*pMotionObj)->connectToDataSource();
+        (*psafetyGroup)->connectToDataSource();
       }
       catch(std::exception& e) {
         printf("Exception: %s. Plugin will unload.\n",e.what());
-        return ECMC_PLUGIN_MOTION_ERROR_CODE;
+        return ECMC_PLUGIN_SAFETY_ERROR_CODE;
       }
     }
   }
   return 0;
 }
 
-int enableMotionObj(int objIndex, int enable) {
-  try {
-    motionObjs.at(objIndex)->setEnable(enable);
-  }
-  catch(std::exception& e) {
-    printf("Exception: %s. Motion object index out of range.\n",e.what());
-    return ECMC_PLUGIN_MOTION_ERROR_CODE;
-  }
-  return 0;
-}
+int executeSafetyGroups() {
 
-int clearMotionObj(int objIndex) {
-  try {
-    motionObjs.at(objIndex)->clearBuffers();
-  }
-  catch(std::exception& e) {
-    printf("Exception: %s. Motion object index out of range.\n",e.what());
-    return ECMC_PLUGIN_MOTION_ERROR_CODE;
-  }  
-  return 0;
-}
-
-int triggMotionObj(int objIndex) {
-  try {
-    motionObjs.at(objIndex)->triggMotionObject();
-  }
-  catch(std::exception& e) {
-    printf("Exception: %s. Motion object index out of range.\n",e.what());
-    return ECMC_PLUGIN_MOTION_ERROR_CODE;
-  }  
-  return 0;
-}
-
-int executeMotionObjs() {
-
-  for(std::vector<ecmcMotionPlg*>::iterator pMotionObj = motionObjs.begin(); pMotionObj != motionObjs.end(); ++pMotionObj) {
-    if(*pMotionObj) {
+  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+    if(*psafetyGroup) {
       try {
-        (*pMotionObj)->executeMotionObject();
+        (*psafetyGroup)->execute();
       }
       catch(std::exception& e) {
         printf("Exception: %s. Plugin will unload.\n",e.what());

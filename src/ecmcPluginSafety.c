@@ -3,16 +3,16 @@
 * ecmc is distributed subject to a Software License Agreement found
 * in file LICENSE that is included with this distribution. 
 *
-*  ecmcPluginExample.cpp
+*  ecmcPluginSafety.c
 *
-*  Created on: july 10, 2023
+*  Created on: jan 29, 2024
 *      Author: anderssandstrom
 *
 \*************************************************************************/
 
 // Needed to get headers in ecmc right...
 #define ECMC_IS_PLUGIN
-#define ECMC_EXAMPLE_PLUGIN_VERSION 2
+#define ECMC_EXAMPLE_PLUGIN_VERSION 0
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,8 +23,8 @@ extern "C" {
 #include <string.h>
 
 #include "ecmcPluginDefs.h"
-#include "ecmcMotionPlgDefs.h"
-#include "ecmcMotionPlgWrap.h"
+#include "ecmcSafetyPlgDefs.h"
+#include "ecmcSafetyPlgWrap.h"
 
 static int    lastEcmcError   = 0;
 static char*  lastConfStr         = NULL;
@@ -34,21 +34,21 @@ static char*  lastConfStr         = NULL;
  *  Return value other than 0 will be considered error.
  *  configStr can be used for configuration parameters.
  **/
-int motionConstruct(char *configStr)
+int safetyConstruct(char *configStr)
 {
   //This module is allowed to load several times so no need to check if loaded
 
   // create FFT object and register data callback
   lastConfStr = strdup(configStr);
-  return createMotionObj(configStr);
+  return createSafetyObj(configStr);
 }
 
 /** Optional function.
  *  Will be called once at unload.
  **/
-void motionDestruct(void)
+void safetyDestruct(void)
 {
-  deleteAllMotionObjs();
+  deleteAllSafetyObjs();
   if(lastConfStr){
     free(lastConfStr);
   }
@@ -60,9 +60,9 @@ void motionDestruct(void)
  *  this plugin to react on ecmc errors
  *  Return value other than 0 will be considered to be an error code in ecmc.
  **/
-int motionRealtime(int ecmcError)
+int safetyRealtime(int ecmcError)
 { 
-  executeMotionObjs();
+  executeSafetyObjs();
   lastEcmcError = ecmcError;
   return 0;
 }
@@ -70,15 +70,15 @@ int motionRealtime(int ecmcError)
 /** Link to data source here since all sources should be availabe at this stage
  *  (for example ecmc PLC variables are defined only at enter of realtime)
  **/
-int motionEnterRT(){
-  return linkDataTomotionObjs();
+int safetyEnterRT(){
+  return linkDataToSafetyObjs();
 }
 
 /** Optional function.
  *  Will be called once just before leaving realtime mode
  *  Return value other than 0 will be considered error.
  **/
-int motionExitRT(void){
+int safetyExitRT(void){
   return 0;
 }
 
@@ -112,28 +112,26 @@ struct ecmcPluginData pluginDataDef = {
   // Allways use ECMC_PLUG_VERSION_MAGIC
   .ifVersion = ECMC_PLUG_VERSION_MAGIC, 
   // Name 
-  .name = "ecmcPlugin_Motion",
+  .name = "ecmc_plugin_safety",
   // Description
-  .desc = "Motion plugin for commissioning of ecmc motion axes.",
+  .desc = "Safety plugin.",
   // Option description
   .optionDesc = "\n    "ECMC_PLUGIN_DBG_PRINT_OPTION_CMD"<1/0>     : Enables/disables printouts from plugin, default = disabled.\n"
-                "    "ECMC_PLUGIN_AXIS_OPTION_CMD"<axis id>      : Sets default source axis id.\n"
-                "    "ECMC_PLUGIN_BUFFER_SIZE_OPTION_CMD"<size>  : Data points to collect, default = 4096.\n" 
-                "    "ECMC_PLUGIN_RATE_OPTION_CMD"<rate hz>      : Sampling rate in Hz" 
-                "    "ECMC_PLUGIN_MODE_OPTION_CMD"<TRIGG/CONT>   : Sampling rate in Hz" 
+                "    "ECMC_PLUGIN_RAMP_DOWN_INPUT_CMD_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry input for ramp down cmd (bit).\n"
+                "    "ECMC_PLUGIN_AXES_STANDSTILL_OUTPUT_STAT_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry output for all axes standstill status (bit).\n"
                 , 
   // Plugin version
   .version = ECMC_EXAMPLE_PLUGIN_VERSION,
   // Optional construct func, called once at load. NULL if not definded.
-  .constructFnc = motionConstruct,
+  .constructFnc = safetyConstruct,
   // Optional destruct func, called once at unload. NULL if not definded.
-  .destructFnc = motionDestruct,
+  .destructFnc = safetyDestruct,
   // Optional func that will be called each rt cycle. NULL if not definded.
-  .realtimeFnc = motionRealtime,
+  .realtimeFnc = safetyRealtime,
   // Optional func that will be called once just before enter realtime mode
-  .realtimeEnterFnc = motionEnterRT,
+  .realtimeEnterFnc = safetyEnterRT,
   // Optional func that will be called once just before exit realtime mode
-  .realtimeExitFnc = motionExitRT,
+  .realtimeExitFnc = safetyExitRT,
   // PLC funcs
 //  .funcs[0] =
 //      { /*----fft_clear----*/
