@@ -17,27 +17,27 @@
 #include <vector>
 #include <stdexcept>
 #include <string>
-#include "ecmcSafetyGroupPlgWrap.h"
-#include "ecmcSafetyGroupPlg.h"
+#include "ecmcSafetyPlgWrap.h"
+#include "ecmcSafetyGroup.h"
 
 #define ECMC_PLUGIN_MAX_PORTNAME_CHARS 64
 #define ECMC_PLUGIN_PORTNAME_PREFIX "PLUGIN.SAFETY"
 
-static std::vector<ecmcSafetyGroupPlg*>  safetyGroups;
+static std::vector<ecmcSafetyGroup*>  safetyGroups;
 static int safetyGroupsCounter = 0;
 static char portNameBuffer[ECMC_PLUGIN_MAX_PORTNAME_CHARS];
 
 int createSafetyGroup(char* configStr) {
 
-  // create new ecmcSafetyGroupPlg object
-  ecmcSafetyGroupPlg* safetyGroup = NULL;
+  // create new ecmcSafetyGroup object
+  ecmcSafetyGroup* safetyGroup = NULL;
 
   // create asynport name for new object ()
   memset(portNameBuffer, 0, ECMC_PLUGIN_MAX_PORTNAME_CHARS);
   snprintf (portNameBuffer, ECMC_PLUGIN_MAX_PORTNAME_CHARS,
             ECMC_PLUGIN_PORTNAME_PREFIX "_%d", safetyGroupsCounter);
   try {
-    safetyGroup = new ecmcSafetyGroupPlg(safetyGroupsCounter, configStr, portNameBuffer);
+    safetyGroup = new ecmcSafetyGroup(safetyGroupsCounter, configStr, portNameBuffer);
   }
   catch(std::exception& e) {
     if(safetyGroup) {
@@ -53,8 +53,8 @@ int createSafetyGroup(char* configStr) {
   return 0;
 }
 
-void deleteAllsafetyGroups() {
-  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+void deleteAllSafetyGroups() {
+  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       delete (*psafetyGroup);
     }
@@ -73,7 +73,7 @@ int addMotionAxis(int safetyGroupIndex, int axisIndex) {
 }
 
 int  linkDataToSafetyGroups() {
-  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       try {
         (*psafetyGroup)->connectToDataSource();
@@ -89,14 +89,14 @@ int  linkDataToSafetyGroups() {
 
 int executeSafetyGroups() {
 
-  for(std::vector<ecmcSafetyGroupPlg*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       try {
         (*psafetyGroup)->execute();
       }
       catch(std::exception& e) {
         printf("Exception: %s. Plugin will unload.\n",e.what());
-        return ECMC_PLUGIN_MOTION_ERROR_CODE;
+        return ECMC_PLUGIN_SAFETY_ERROR_CODE;
       }
     }
   }

@@ -17,9 +17,9 @@
 #define ECMC_PLUGIN_ASYN_PREFIX         "plugin.safety"
 
 // Options
-#define ECMC_PLUGIN_DBG_PRINT_OPTION_CMD                         "DBG_PRINT="
-#define ECMC_PLUGIN_RAMP_DOWN_INPUT_CMD_ENTRY_OPTION_CMD         "RAMP_DOWN_INPUT_CMD_ENTRY="
-#define ECMC_PLUGIN_AXES_STANDSTILL_OUTPUT_STAT_ENTRY_OPTION_CMD "AXES_STANDSTILL_OUTPUT_STAT_ENTRY="
+#define ECMC_PLUGIN_DBG_PRINT_OPTION_CMD                "DBG_PRINT="
+#define ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD          "RAMP_DOWN_ENTRY="
+#define ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD    "AXES_STANDSTILL_ENTRY="
 
 /** Just one error code in "c" part of plugin 
 (error handled with exceptions i c++ part) */

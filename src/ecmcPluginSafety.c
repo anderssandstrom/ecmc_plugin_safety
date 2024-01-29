@@ -12,7 +12,7 @@
 
 // Needed to get headers in ecmc right...
 #define ECMC_IS_PLUGIN
-#define ECMC_EXAMPLE_PLUGIN_VERSION 0
+#define ECMC_PLUGIN_VERSION 0
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,7 +40,7 @@ int safetyConstruct(char *configStr)
 
   // create FFT object and register data callback
   lastConfStr = strdup(configStr);
-  return createSafetyObj(configStr);
+  return createSafetyGroup(configStr);
 }
 
 /** Optional function.
@@ -48,7 +48,7 @@ int safetyConstruct(char *configStr)
  **/
 void safetyDestruct(void)
 {
-  deleteAllSafetyObjs();
+  deleteAllSafetyGroups();
   if(lastConfStr){
     free(lastConfStr);
   }
@@ -62,7 +62,7 @@ void safetyDestruct(void)
  **/
 int safetyRealtime(int ecmcError)
 { 
-  executeSafetyObjs();
+  executeSafetyGroups();
   lastEcmcError = ecmcError;
   return 0;
 }
@@ -116,12 +116,12 @@ struct ecmcPluginData pluginDataDef = {
   // Description
   .desc = "Safety plugin.",
   // Option description
-  .optionDesc = "\n    "ECMC_PLUGIN_DBG_PRINT_OPTION_CMD"<1/0>     : Enables/disables printouts from plugin, default = disabled.\n"
-                "    "ECMC_PLUGIN_RAMP_DOWN_INPUT_CMD_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry input for ramp down cmd (bit).\n"
-                "    "ECMC_PLUGIN_AXES_STANDSTILL_OUTPUT_STAT_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry output for all axes standstill status (bit).\n"
-                , 
+  .optionDesc = "\n    "ECMC_PLUGIN_DBG_PRINT_OPTION_CMD"<1/0>                : Enables/disables printouts from plugin, default = disabled.\n"
+                "    "ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD"<ec entry>       : EtherCat entry input for ramp down cmd (bit).\n"
+                "    "ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry output for all axes standstill status (bit).\n"
+                ,
   // Plugin version
-  .version = ECMC_EXAMPLE_PLUGIN_VERSION,
+  .version = ECMC_PLUGIN_VERSION,
   // Optional construct func, called once at load. NULL if not definded.
   .constructFnc = safetyConstruct,
   // Optional destruct func, called once at unload. NULL if not definded.

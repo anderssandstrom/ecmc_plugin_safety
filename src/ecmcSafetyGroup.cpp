@@ -17,7 +17,7 @@
 #define ECMC_PLUGIN_ASYN_SAFETY_STAT      "status"
 
 #include <sstream>
-#include "ecmcSafetyPlg.h"
+#include "ecmcSafetyGroup.h"
 #include "ecmcPluginClient.h"
 #include "ecmcAsynPortDriver.h"
 #include "ecmcAsynPortDriverUtils.h"
@@ -88,7 +88,21 @@ void ecmcSafetyGroup::parseConfigStr(char *configStr) {
         pThisOption += strlen(ECMC_PLUGIN_DBG_PRINT_OPTION_CMD);
         cfgDbgMode_ = atoi(pThisOption);
       } 
-            
+
+      // ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD (string)
+      if (!strncmp(pThisOption, ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD))) {
+        pThisOption += strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD);
+        printf("RAMP_DOWN_CMD=%s",pThisOption);
+        //cfgDbgMode_ = atoi(pThisOption);
+      } 
+
+      // ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD (string)
+      if (!strncmp(pThisOption, ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD))) {
+        pThisOption += strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD);
+        printf("STANDSTILL_STAT=%s",pThisOption);
+        //cfgDbgMode_ = atoi(pThisOption);
+      } 
+
       pThisOption = pNextOption;
     }
     free(pOptions);
@@ -135,9 +149,9 @@ void ecmcSafetyGroup::connectToDataSource() {
 void ecmcSafetyGroup::initAsyn() {
 
   // Add motion "plugin.motion%d.status"
-  paramName = ECMC_PLUGIN_ASYN_PREFIX "_" + to_string(objectId_) + 
+  std::string paramName = ECMC_PLUGIN_ASYN_PREFIX "_" + to_string(objectId_) +
              "." + ECMC_PLUGIN_ASYN_SAFETY_STAT;
-  paramId = &asynStatusId_;
+  int *paramId = &asynStatusId_;
   if( createParam(0, paramName.c_str(), asynParamInt32, paramId ) != asynSuccess ) {
     throw std::runtime_error("Failed create asyn parameter mode");
   }
@@ -169,17 +183,17 @@ asynStatus ecmcSafetyGroup::readInt32(asynUser *pasynUser, epicsInt32 *value) {
   return asynError;
 }
 
-int ecmcSafetyGroup::addAxis(int axisId) {
+void ecmcSafetyGroup::addAxis(int axisId) {
   ecmcAxisBase *axis= (ecmcAxisBase*) getAxisPointer(axisId);
 
-  if(temp) {
-    axes_->push_back(axis);
+  if(axis) {
+    axes_.push_back(axis);
     axesCounter_++;
   } else {
     throw std::out_of_range("Invalid axis id"); 
   }
 
-  return 0;  
+  return;
 }
 
 uint8_t   ecmcSafetyGroup::getUint8(uint8_t* data) {

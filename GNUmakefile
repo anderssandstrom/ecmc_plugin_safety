@@ -15,7 +15,7 @@ USR_CXXFLAGS += -std=c++17
 OPT_CXXFLAGS_YES = -O3
 
 # dependencies
-# ECmasterECMC_VERSION = v1.1.0
+ECmasterECMC_VERSION = v1.1.0
 # motorECMC_VERSION = 7.0.7-ESS
 ecmc_VERSION = v9.0.1_RC4
 
@@ -35,12 +35,11 @@ DB_DIR =  $(BASE_DIR)/Db
 
 SOURCES += $(SRC_DIR)/ecmcPluginSafety.c
 SOURCES += $(SRC_DIR)/ecmcSafetyPlgWrap.cpp
-SOURCES += $(SRC_DIR)/ecmcSafetyPlg.cpp
+SOURCES += $(SRC_DIR)/ecmcSafetyGroup.cpp
 
 #SOURCES += $(foreach d,${SRC_DIR}, $(wildcard $d/*.c) $(wildcard $d/*.cpp))
 HEADERS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.h))
 DBDS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.dbd))
-SCRIPTS += $(BASE_DIR)/startup.cmd
-SCRIPTS += $(BASE_DIR)/addMotionObj.cmd
+SCRIPTS += $(BASE_DIR)/scripts/startup.cmd
+SCRIPTS += $(BASE_DIR)/scripts/addSafetyAxisToGroup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)
-

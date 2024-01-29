@@ -15,7 +15,7 @@
 #include <stdexcept>
 #include "ecmcDataItem.h"
 #include "ecmcAsynPortDriver.h"
-#include "ecmcSafetyGroupDefs.h"
+#include "ecmcSafetyPlgDefs.h"
 #include <string>
 #include "ecmcAxisBase.h"
 #include <vector>
@@ -39,12 +39,11 @@ class ecmcSafetyGroup : public asynPortDriver {
   void                  execute();
   virtual asynStatus    readInt32(asynUser *pasynUser, epicsInt32 *value);
 
-
  private:
   void                  parseConfigStr(char *configStr);
   void                  initAsyn();
-  double                ecmcSampleRateHz_
-  int                   dataSourceLinked_;   // To avoid link several times
+  double                ecmcSampleRateHz_;
+  int                   dataSourcesLinked_;  // To avoid link several times
   int                   objectId_;           // Unique object id
   int                   cycleCounter_;
 
@@ -56,9 +55,9 @@ class ecmcSafetyGroup : public asynPortDriver {
 
   //
   int                   status_;
-  static std::vector<ecmcAxisBase*>  axes_;
   int                   axesCounter_;
-
+  static std::vector<ecmcAxisBase*>  axes_;
+  
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);
@@ -71,7 +70,6 @@ class ecmcSafetyGroup : public asynPortDriver {
   static float          getFloat32(uint8_t* data);
   static double         getFloat64(uint8_t* data);
   static size_t         getEcDataTypeByteSize(ecmcEcDataType dt);
-                                         int objId);
   static std::string    to_string(int value);
 };
 

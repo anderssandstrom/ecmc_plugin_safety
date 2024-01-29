@@ -38,7 +38,7 @@ int addMotionAxis(int safetyGroupIndex, int axisIndex);
  *
  * Should be called when destructs.\n
  */
-void deleteAll();
+void deleteAllSafetyGroups();
 
 /** \brief Link data to _all_ safety objects
  *
@@ -54,7 +54,7 @@ int  linkDataToSafetyObjs();
  *
  *  \return 0 if success or otherwise an error code.\n
  */
-int executeSafetyGroups() {
+int executeSafetyGroups();
 
 # ifdef __cplusplus
 }
