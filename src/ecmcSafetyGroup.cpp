@@ -38,6 +38,7 @@ ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
                                  const char *ec_rampdown_cmd,
                                  const char *ec_standstill_status,
                                  int time_delay_ms,
+                                 const char *cfg_string,
                                  char* portName) 
                 : asynPortDriver(portName,
                    1, /* maxAddr */
@@ -57,6 +58,7 @@ ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
   name_                 = name;
   ecRampDownCmdName_    = ec_rampdown_cmd;
   ecAxesStandStillStat_ = ec_standstill_status;
+  cfgString_            = cfg_string;
   delayMs_              = time_delay_ms;
   status_               = 0;
   asynStatusId_         = -1;
@@ -65,11 +67,12 @@ ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
   dataSourcesLinked_    = 0;
   // Config defaults
   cfgDbgMode_           = 0;
-
   initAsyn();
+  printf("Safety group %s created: rampdown cmd=%s, axis at standstill=%s,cfg str=%s\n",
+         name_.c_str(),ecRampDownCmdName_.c_str(),ecAxesStandStillStat_.c_str(),cfgString_.c_str());
 }
 
-ecmcSafetyGroup::~ecmcSafetyGroup() {   
+ecmcSafetyGroup::~ecmcSafetyGroup() {
 }
 
 //void ecmcSafetyGroup::parseConfigStr(char *configStr) {
@@ -183,6 +186,7 @@ void ecmcSafetyGroup::addAxis(int axisId) {
     throw std::out_of_range("Invalid axis id"); 
   }
 
+  printf("Added axis %d to safety group \"%s\"\n",axisId,name_.c_str());
   return;
 }
 

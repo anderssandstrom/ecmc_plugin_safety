@@ -32,6 +32,7 @@ class ecmcSafetyGroup : public asynPortDriver {
                   const char *ec_rampdown_cmd,
                   const char *ec_standstill_status,
                   int time_delay_ms,
+                  const char *cfg_string,
                   char* portName);
                       
   ~ecmcSafetyGroup();  
@@ -65,6 +66,8 @@ class ecmcSafetyGroup : public asynPortDriver {
   std::string           name_;
   std::string           ecRampDownCmdName_;
   std::string           ecAxesStandStillStat_;
+  std::string           cfgString_;
+
   int                   delayMs_;
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);

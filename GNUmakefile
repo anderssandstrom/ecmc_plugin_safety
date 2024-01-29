@@ -41,5 +41,5 @@ SOURCES += $(SRC_DIR)/ecmcSafetyGroup.cpp
 HEADERS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.h))
 DBDS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.dbd))
 SCRIPTS += $(BASE_DIR)/scripts/startup.cmd
-SCRIPTS += $(BASE_DIR)/scripts/addSafetyAxisToGroup.cmd
+#SCRIPTS += $(BASE_DIR)/scripts/addSafetyAxisToGroup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)

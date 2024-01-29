@@ -17,6 +17,9 @@
 extern "C" {
 # endif  // ifdef __cplusplus
 
+// Set config string from plugin load
+int setCfgString(const char* cfgString);
+
 /** \brief Create new Safetry group
  *
  *  \param[in] name      Name of safety group.\n

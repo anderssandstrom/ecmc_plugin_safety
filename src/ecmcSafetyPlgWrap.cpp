@@ -30,6 +30,13 @@ static std::vector<ecmcSafetyGroup*>  safetyGroups;
 static int safetyGroupsCounter = 0;
 static char portNameBuffer[ECMC_PLUGIN_MAX_PORTNAME_CHARS];
 
+static const char *configString = NULL;
+
+int setCfgString(const char* cfgString) {
+  configString = cfgString;
+  return 0;
+}
+
 int createSafetyGroup(const char *name,
                       const char *ec_rampdown_cmd,
                       const char *ec_standstill_status,
@@ -43,7 +50,12 @@ int createSafetyGroup(const char *name,
   snprintf (portNameBuffer, ECMC_PLUGIN_MAX_PORTNAME_CHARS,
             ECMC_PLUGIN_PORTNAME_PREFIX "_%d", safetyGroupsCounter);
   try {
-    safetyGroup = new ecmcSafetyGroup(name, ec_rampdown_cmd,ec_standstill_status,time_delay_ms,portNameBuffer);
+    safetyGroup = new ecmcSafetyGroup(name,
+                                      ec_rampdown_cmd,
+                                      ec_standstill_status,
+                                      time_delay_ms,
+                                      configString,
+                                      portNameBuffer);
   }
   catch(std::exception& e) {
     if(safetyGroup) {
@@ -165,8 +177,8 @@ int ecmcAddSafetyGroup(const char* name, const char* ec_rampdown_cmd,const char*
   }
 
   try {
+    printf("############ 1:\n");
     createSafetyGroup(name,ec_rampdown_cmd,ec_standstill_status, time_delay_ms);
-    
   }
   catch(std::exception& e) {
     printf("Exception: %s. Add safety group failed.\n",e.what());

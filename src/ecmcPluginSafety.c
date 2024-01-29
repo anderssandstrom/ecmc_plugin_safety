@@ -26,25 +26,24 @@ extern "C" {
 #include "ecmcSafetyPlgDefs.h"
 #include "ecmcSafetyPlgWrap.h"
 
-static int    lastEcmcError   = 0;
-static char*  lastConfStr         = NULL;
+static int lastEcmcError = 0;
+static int alreadyLoaded = 0;
 
-static alreadyLoaded = 0;
 /** Optional. 
  *  Will be called once after successfull load into ecmc.
  *  Return value other than 0 will be considered error.
  *  configStr can be used for configuration parameters.
  **/
-int safetyConstruct(const char *configStr)
+int safetyConstruct(char *configStr)
 {
   
   if(alreadyLoaded) {
     return  ECMC_PLUGIN_ALREADY_LOADED_ERROR_CODE;
   }
   
-  lastConfStr = strdup(configStr);  
   alreadyLoaded = 1;
-  return 0;
+  
+  return setCfgString(configStr);
 }
 
 /** Optional function.
@@ -53,9 +52,6 @@ int safetyConstruct(const char *configStr)
 void safetyDestruct(void)
 {
   deleteAllSafetyGroups();
-  if(lastConfStr){
-    free(lastConfStr);
-  }
 }
 
 /** Optional function.
