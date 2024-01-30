@@ -11,7 +11,7 @@
 #-
 #- Arguments
 #- [mandatory]
-#- PLUGIN_ID             = Plugin instansiation index, must be unique for each call
+#- PLUGIN_ID                 : Plugin instansiation index, must be unique for each call
 #-
 #################################################################################
 
@@ -21,4 +21,3 @@
 epicsEnvSet(ECMC_PLUGIN_FILNAME,"$(ecmc_plugin_safety_DIR)/lib/${EPICS_HOST_ARCH=linux-x86_64}/libecmc_plugin_safety.so")
 epicsEnvSet(ECMC_PLUGIN_CONFIG,"DBG_PRINT=1;")
 ${SCRIPTEXEC} ${ecmccfg_DIR}loadPlugin.cmd, "PLUGIN_ID=${PLUGIN_ID=0},FILE=${ECMC_PLUGIN_FILNAME},CONFIG='${ECMC_PLUGIN_CONFIG=""}', REPORT=${REPORT=1}"
-

@@ -93,17 +93,6 @@ void deleteAllSafetyGroups() {
   }
 }
 
-//int addAxisToSafetyGroup(int safetyGroupIndex, int axisIndex) {
-//  try {
-//    safetyGroups.at(safetyGroupIndex)->addAxis(axisIndex);
-//  }
-//  catch(std::exception& e) {
-//    printf("Exception: %s. Safety object index out of range.\n",e.what());
-//    return ECMC_PLUGIN_SAFETY_ERROR_CODE;
-//  }
-//  return 0;
-//}
-
 int  linkDataToSafetyGroups() {
   for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
@@ -173,16 +162,15 @@ int ecmcAddSafetyGroup(const char* name, const char* ec_rampdown_cmd,const char*
   }
   if(time_delay_ms <= 0) {
     printf("Error: time_delay invalid.\n");
-    return asynError;
+    exit (1);
   }
 
   try {
-    printf("############ 1:\n");
     createSafetyGroup(name,ec_rampdown_cmd,ec_standstill_status, time_delay_ms);
   }
   catch(std::exception& e) {
     printf("Exception: %s. Add safety group failed.\n",e.what());
-    return asynError;
+    exit (1);    
   }
 
   return asynSuccess;
@@ -232,7 +220,7 @@ int ecmcAddAxisToSafetyGroup(const char* name, int axis_id) {
 
   if(axis_id <= 0) {
     printf("Error: Invalid axis id.\n");
-    return asynError;
+    exit (1);
   }
 
   try {
@@ -240,7 +228,7 @@ int ecmcAddAxisToSafetyGroup(const char* name, int axis_id) {
   }
   catch(std::exception& e) {
     printf("Exception: %s. Add axis to safety group failed.\n",e.what());
-    return asynError;
+    exit (1);
   }
 
   return asynSuccess;

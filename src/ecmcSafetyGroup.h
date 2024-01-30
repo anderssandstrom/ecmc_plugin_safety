@@ -45,7 +45,7 @@ class ecmcSafetyGroup : public asynPortDriver {
   std::string           getName();
 
  private:
-  //void                  parseConfigStr(char *configStr);
+  void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
@@ -57,18 +57,22 @@ class ecmcSafetyGroup : public asynPortDriver {
 
   // Asyn
   int                   asynStatusId_;
-
-  //
   int                   status_;
   int                   axesCounter_;
-
-  std::vector<ecmcAxisBase*>  axes_;
-  std::string           name_;
-  std::string           ecRampDownCmdName_;
-  std::string           ecAxesStandStillStat_;
-  std::string           cfgString_;
-
+  char*                 sName_;
+  char*                 sEcRampDownCmdName_;
+  char*                 sEcAxesStandStillStat_;
+  char*                 sConfig_;
+  ecmcDataItem         *dataItemRampDownCmd_;    
+  ecmcDataItem         *dataItemStandStillStat_;
   int                   delayMs_;
+  int                   masterId_;
+  int                   slaveIdRampDown_;
+  int                   bitRampDown_;
+  int                   slaveIdStandStill_;
+  int                   bitStandStill_;
+  std::vector<ecmcAxisBase*>  axes_;
+  
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);

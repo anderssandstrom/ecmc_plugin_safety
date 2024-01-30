@@ -45,9 +45,7 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlPlc.cmd, "FILE=./plc/plc_cfg.yaml,LIMIT
 
 require ecmc_plugin_safety sandst_a "PLUGIN_ID=0"
 
-ecmcAddSafetyGroup("first","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE.0","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE.0",500)
-ecmcAddAxisToSafetyGroup("first",-10)
-ecmcAddAxisToSafetyGroup("first",0)
+ecmcAddSafetyGroup("first","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ONE",500)
 ecmcAddAxisToSafetyGroup("first",1)
 
 ##############################################################################
