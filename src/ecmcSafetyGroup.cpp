@@ -185,7 +185,7 @@ void ecmcSafetyGroup::validateCfgs() {
            slaveIdRampDown_,
            aliasRampDown_,
            bitRampDown_);
-    printf("\n");
+
     printf("Safety: I/O link parsed:\n" 
            "    name:     %s\n"
            "    masterid: %d\n"
