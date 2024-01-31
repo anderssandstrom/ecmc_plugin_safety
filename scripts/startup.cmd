@@ -15,6 +15,13 @@
 #-
 #################################################################################
 
+#- Print discalimer
+#
+# IMPORTANT!!! 
+# This plugin has _NO_ safety rated functionalities.
+# The intended use of this plugin is only to handle interfacing with a safety PLC.
+#
+
 #- Load plugin: Safety
 
 # Might need differet paths for PSI and ESS.. must check

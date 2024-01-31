@@ -71,12 +71,14 @@ int createSafetyGroup(const char *name,
 }
 
 int addAxisToSafetyGroup(const char *groupName, 
-                         int axisId) {
+                         int axisId,
+                         double veloLimit,
+                         int standStillTimeMs) {
   // Find group by name
   for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     bool found = strcmp(groupName, (*psafetyGroup)->getName().c_str()) == 0;   
     if(found) {
-      (*psafetyGroup)->addAxis(axisId);
+      (*psafetyGroup)->addAxis(axisId,veloLimit,standStillTimeMs);
       return asynSuccess;
     }
   }
@@ -84,8 +86,10 @@ int addAxisToSafetyGroup(const char *groupName,
   return asynError;
 }
 
-
 void deleteAllSafetyGroups() {
+  
+  return;  // The delete process results in seg fault.. need to investigate..
+
   for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       delete (*psafetyGroup);
@@ -93,11 +97,11 @@ void deleteAllSafetyGroups() {
   }
 }
 
-int  linkDataToSafetyGroups() {
+int validate() {
   for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       try {
-        (*psafetyGroup)->connectToDataSource();
+        (*psafetyGroup)->validate();
       }
       catch(std::exception& e) {
         printf("Exception: %s. Plugin will unload.\n",e.what());
@@ -203,10 +207,12 @@ void ecmcAddAxisToSafetyGroupPrintHelp() {
   printf("       Use ecmcAddAxisToSafetyGroup(<group_name>, <axis_index>)\n");
   printf("          <name>         : Name of safety group.\n");
   printf("          <Axis id>      : Axis index to add.\n");
+  printf("          <velo limit>   : Axis standstill velo limit [unit of axis].\n");
+  printf("          <time>         : Time for axis to be below velo limit [ms].\n");
   printf("\n");
 }
 
-int ecmcAddAxisToSafetyGroup(const char* name, int axis_id) {
+int ecmcAddAxisToSafetyGroup(const char* name, int axis_id, double velo_lim, int stand_still_time) {
   if(!name) {
     printf("Error: name.\n");
     ecmcAddAxisToSafetyGroupPrintHelp();
@@ -223,8 +229,17 @@ int ecmcAddAxisToSafetyGroup(const char* name, int axis_id) {
     exit (1);
   }
 
+  if(velo_lim < 0) {
+    printf("Error: Invalid velocity limit.\n");
+    exit (1);
+  }
+
+  if(stand_still_time < 0) {
+    printf("Error: Invalid stand still filter time.\n");
+    exit (1);
+  }
   try {
-    return addAxisToSafetyGroup(name,axis_id);
+    return addAxisToSafetyGroup(name,axis_id, velo_lim, stand_still_time);
   }
   catch(std::exception& e) {
     printf("Exception: %s. Add axis to safety group failed.\n",e.what());
@@ -237,14 +252,20 @@ int ecmcAddAxisToSafetyGroup(const char* name, int axis_id) {
 static const iocshArg initArg0_2 =
 { "Group name", iocshArgString };
 static const iocshArg initArg1_2 =
-{ "Axis id", iocshArgInt };
+{ "Axis id []", iocshArgInt };
+static const iocshArg initArg2_2 =
+{ "Velo limit [unit same as axis cfg]", iocshArgDouble };
+static const iocshArg initArg3_2 =
+{ "Velo stand still filter time [ms]", iocshArgInt };
 
 static const iocshArg *const initArgs_2[]  = { &initArg0_2, 
-                                               &initArg1_2};
+                                               &initArg1_2,
+                                               &initArg2_2,
+                                               &initArg3_2};
 
-static const iocshFuncDef    initFuncDef_2 = { "ecmcAddAxisToSafetyGroup", 2, initArgs_2};
+static const iocshFuncDef    initFuncDef_2 = { "ecmcAddAxisToSafetyGroup", 4, initArgs_2};
 static void initCallFunc_2(const iocshArgBuf *args) {
-  ecmcAddAxisToSafetyGroup(args[0].sval, args[1].ival);
+  ecmcAddAxisToSafetyGroup(args[0].sval, args[1].ival, args[2].dval, args[3].ival);
 }
 
 void ecmcSafetyPlgRegister(void) {

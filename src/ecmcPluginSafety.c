@@ -28,6 +28,7 @@ extern "C" {
 
 static int lastEcmcError = 0;
 static int alreadyLoaded = 0;
+static int destructs_ = 0;
 
 /** Optional. 
  *  Will be called once after successfull load into ecmc.
@@ -51,6 +52,7 @@ int safetyConstruct(char *configStr)
  **/
 void safetyDestruct(void)
 {
+  destructs_ = 1;
   deleteAllSafetyGroups();
 }
 
@@ -62,6 +64,8 @@ void safetyDestruct(void)
  **/
 int safetyRealtime(int ecmcError)
 { 
+  if(destructs_) return;
+  
   executeSafetyGroups();
   lastEcmcError = ecmcError;
   return 0;
@@ -71,7 +75,7 @@ int safetyRealtime(int ecmcError)
  *  (for example ecmc PLC variables are defined only at enter of realtime)
  **/
 int safetyEnterRT(){
-  return linkDataToSafetyGroups();
+  return validate();
 }
 
 /** Optional function.

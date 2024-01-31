@@ -31,30 +31,21 @@ int setCfgString(const char* cfgString);
  */
 //int createSafetyGroup(name,ec_rampdown_cmd,ec_standstill_status, time_delay_ms);
 
-/** \brief Add motion axis to safety group
- *
- *  \param[in] safetyGroupIndex Safty group index
- *  \param[in] axisIndex Axis index to add to safety group
- *
- *  \return 0 if success or otherwise an error code.\n
- */
-int addAxisToSafetyGroup(int safetyGroupIndex, int axisIndex);
-
 /** \brief Deletes all created objects\n
  *
  * Should be called when destructs.\n
  */
 void deleteAllSafetyGroups();
 
-/** \brief Link data to _all_ safety objects
+/** \brief validate cfgs and link data to _all_ safety groups
  *
- *  This tells the safety lib to connect to ecmc to find it's data source.\n
+ *  This tells the safety lib to connect to ecmc to find it's data sources.\n
  *  This function should be called just before entering realtime since then all\n
  *  data sources in ecmc will be definded (plc sources are compiled just before runtime\n
  *  so are only fist accesible now).\n
  *  \return 0 if success or otherwise an error code.\n
  */
-int  linkDataToSafetyGroups();
+int  validate();
 
 /** \brief Execute all safety groups
  *

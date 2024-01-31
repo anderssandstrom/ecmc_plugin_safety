@@ -20,6 +20,23 @@
 #include "ecmcAxisBase.h"
 #include <vector>
 
+class safetyAxis {
+  public:
+  safetyAxis(ecmcAxisBase* axis,
+             int axisIndex,
+             double veloLimit,
+             int standStillTimeMs) {
+    veloLimit_ = veloLimit;
+    axisIndex_ = axisIndex;
+    axis_ = axis;
+    standStillTimeMs_ = standStillTimeMs;
+  }
+  double        veloLimit_;
+  int           axisIndex_;
+  int           standStillTimeMs_;
+  ecmcAxisBase* axis_;
+};
+
 class ecmcSafetyGroup : public asynPortDriver {
  public:
 
@@ -38,13 +55,17 @@ class ecmcSafetyGroup : public asynPortDriver {
   ~ecmcSafetyGroup();  
 
   // Call just before realtime because then all data sources should be available
-  void                  connectToDataSource();
-  void                  addAxis(int axisId);
+  void                  validate();
+  void                  addAxis(int axisId, double veloLimit,int standStillTimeMs);
   void                  execute();
   virtual asynStatus    readInt32(asynUser *pasynUser, epicsInt32 *value);
   std::string           getName();
 
  private:
+  void                  validateCfgs();
+  void                  validateAxes();
+  void                  stripBits();
+  void                  connectToDataSources();
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
@@ -60,8 +81,10 @@ class ecmcSafetyGroup : public asynPortDriver {
   int                   status_;
   int                   axesCounter_;
   char*                 sName_;
-  char*                 sEcRampDownCmdName_;
-  char*                 sEcAxesStandStillStat_;
+  char*                 sEcRampDownCmdNameOrg_;
+  char*                 sEcAxesStandStillStatOrg_;
+  char*                 sEcRampDownCmdNameStrip_;
+  char*                 sEcAxesStandStillStatStrip_;
   char*                 sConfig_;
   ecmcDataItem         *dataItemRampDownCmd_;    
   ecmcDataItem         *dataItemStandStillStat_;
@@ -71,8 +94,11 @@ class ecmcSafetyGroup : public asynPortDriver {
   int                   bitRampDown_;
   int                   slaveIdStandStill_;
   int                   bitStandStill_;
-  std::vector<ecmcAxisBase*>  axes_;
-  
+  char                  aliasRampDown_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+  char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+
+  std::vector<safetyAxis*>  axes_;
+
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);
