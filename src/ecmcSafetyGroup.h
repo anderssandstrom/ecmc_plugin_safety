@@ -18,23 +18,21 @@
 #include "ecmcSafetyPlgDefs.h"
 #include <string>
 #include "ecmcAxisBase.h"
+#include "ecmcEc.h"
 #include <vector>
 
 class safetyAxis {
   public:
-  safetyAxis(ecmcAxisBase* axis,
-             int axisIndex,
+  safetyAxis(int axisIndex,
              double veloLimit,
              int standStillTimeMs) {
     veloLimit_ = veloLimit;
-    axisIndex_ = axisIndex;
-    axis_ = axis;
+    axisIndex_ = axisIndex;    
     standStillTimeMs_ = standStillTimeMs;
   }
   double        veloLimit_;
   int           axisIndex_;
-  int           standStillTimeMs_;
-  ecmcAxisBase* axis_;
+  int           standStillTimeMs_;  
 };
 
 class ecmcSafetyGroup : public asynPortDriver {
@@ -66,13 +64,14 @@ class ecmcSafetyGroup : public asynPortDriver {
   void                  validateAxes();
   void                  stripBits();
   void                  connectToDataSources();
+  void                  setSafetyInterlocks();
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
   int                   objectId_;           // Unique object id
   int                   cycleCounter_;
-
+  int                   rampDownCmd_;
   // Config options
   int                   cfgDbgMode_;         // Config: allow dbg printouts
 
@@ -80,7 +79,7 @@ class ecmcSafetyGroup : public asynPortDriver {
   int                   asynStatusId_;
   int                   status_;
   int                   axesCounter_;
-  std::vector<ecmcAxisBase*>  axes_;
+  std::vector<safetyAxis*>  axes_;
   
   char*                 sName_;
   char*                 sEcRampDownCmdNameOrg_;
@@ -88,8 +87,8 @@ class ecmcSafetyGroup : public asynPortDriver {
   char*                 sEcRampDownCmdNameStrip_;
   char*                 sEcAxesStandStillStatStrip_;
   char*                 sConfig_;
-  ecmcDataItem         *dataItemRampDownCmd_;    
-  ecmcDataItem         *dataItemStandStillStat_;
+  //ecmcDataItem         *dataItemRampDownCmd_;    
+  //ecmcDataItem         *dataItemStandStillStat_;
   int                   delayMs_;
   int                   masterId_;
   int                   slaveIdRampDown_;
@@ -98,9 +97,9 @@ class ecmcSafetyGroup : public asynPortDriver {
   int                   bitStandStill_;
   char                  aliasRampDown_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
-
-  std::vector<safetyAxis*>  axes_;
-
+  ecmcEc               *ecMaster_;
+  ecmcEcEntry          *ecEntryRampDown_;
+  ecmcEcEntry          *ecEntryStandstill_;
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);

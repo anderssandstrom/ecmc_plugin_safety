@@ -67,8 +67,11 @@ ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
   axesCounter_          = 0;
   ecmcSampleRateHz_     = getEcmcSampleRate();
   dataSourcesLinked_    = 0;
-  dataItemRampDownCmd_  = NULL;
-  dataItemStandStillStat_ = NULL;
+  //dataItemRampDownCmd_  = NULL;
+  //dataItemStandStillStat_ = NULL;
+  ecMaster_             = NULL;
+  ecEntryRampDown_      = NULL;
+  ecEntryStandstill_    = NULL;
   masterId_             = 0;
   slaveIdRampDown_      = 0;
   bitRampDown_          = 0;
@@ -76,6 +79,7 @@ ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
   bitStandStill_        = 0;
   aliasRampDown_[0]     = 0;
   aliasStandStill_[0]   = 0;
+  rampDownCmd_          = 0;
   
   // Config defaults
   cfgDbgMode_           = 0;
@@ -247,27 +251,56 @@ void ecmcSafetyGroup::validateAxes() {
 }
 
 void ecmcSafetyGroup::connectToDataSources() {
-  if( dataSourcesLinked_ ) {
-    return;
-  }
   
-  // Get dataItem for rampdown command
-  dataItemRampDownCmd_ = (ecmcDataItem*) getEcmcDataItem(sEcRampDownCmdNameStrip_);
-  if(!dataItemRampDownCmd_) {
-    throw std::runtime_error( "Safety: Data item for ramp down command NULL.");
-  }
-  
-  // Get dataItem for axes standstill status
-  dataItemStandStillStat_ = (ecmcDataItem*) getEcmcDataItem(sEcAxesStandStillStatStrip_);
-  if(!dataItemStandStillStat_) {
-    throw std::runtime_error( "Safety: Data item for axes standstill status NULL.");
-  }
-  
-  if(cfgDbgMode_) {
-    printf("Safety: Safety group \"%s\"\": Data sources linked.\n",sName_);
+  ecMaster_ = (ecmcEc*)getEcMaster();
+
+  if(!ecMaster_) {
+    throw std::runtime_error( "Safety: EtherCAT master object NULL.");
   }
 
+  // rampdown
+  ecmcEcSlave *slave = ecMaster_->findSlave(slaveIdRampDown_);
+  if(!slave) {
+    throw std::runtime_error( "Safety: EtherCAT slave for rampdown I/O NULL.");
+  }
+
+  ecEntryRampDown_ = slave->findEntry(aliasRampDown_);
+  if(!ecEntryRampDown_) {
+    throw std::runtime_error( "Safety: EtherCAT entry for rampdown I/O NULL.");
+  }
+
+  // standstill
+  slave = ecMaster_->findSlave(slaveIdStandStill_);
+  if(!slave) {
+    throw std::runtime_error( "Safety: EtherCAT slave for standstill I/O NULL.");
+  }
+
+  ecEntryStandstill_ = slave->findEntry(aliasStandStill_);
+  if(!ecEntryStandstill_) {
+    throw std::runtime_error( "Safety: EtherCAT entry for rampdown I/O NULL.");
+  };
+  
   dataSourcesLinked_ = 1;
+
+  return;
+  
+  //// Get dataItem for rampdown command
+  //dataItemRampDownCmd_ = (ecmcDataItem*) getEcmcDataItem(sEcRampDownCmdNameStrip_);
+  //if(!dataItemRampDownCmd_) {
+  //  throw std::runtime_error( "Safety: Data item for ramp down command NULL.");
+  //}
+  //
+  //// Get dataItem for axes standstill status
+  //dataItemStandStillStat_ = (ecmcDataItem*) getEcmcDataItem(sEcAxesStandStillStatStrip_);
+  //if(!dataItemStandStillStat_) {
+  //  throw std::runtime_error( "Safety: Data item for axes standstill status NULL.");
+  //}
+  //
+  //if(cfgDbgMode_) {
+  //  printf("Safety: Safety group \"%s\"\": Data sources linked.\n",sName_);
+  //}
+  //
+  //dataSourcesLinked_ = 1;
 }
 
 void ecmcSafetyGroup::initAsyn() {
@@ -294,7 +327,50 @@ std::string ecmcSafetyGroup::to_string(int value) {
 
 // Executed by ecmc rt thread.
 void ecmcSafetyGroup::execute() {
-  // xxx
+  
+  uint64_t data = 1;
+
+  if(!ecEntryRampDown_) {
+    return;
+  }
+
+  if(ecEntryRampDown_->readBit(bitRampDown_,
+                               &data)) {
+    throw std::out_of_range("Safety: Read rampdown cmd failed");
+  }
+  rampDownCmd_ = data > 0;
+
+  if(rampDownCmd_) {
+    // set safety interlock in ecmc
+    setSafetyInterlocks();
+  }
+
+/*
+  //Needed functions in motion.h
+  int getAxisBusy(int  axisIndex,
+                int *value);
+  int getAxisEncVelo(int  axisIndex,
+                   double *velo);
+  int getAxisTrajVelo(int  axisIndex,
+                   double *velo);
+  int getAxisEnabled(int  axisIndex,
+                   int *value);
+  int setAxisEnable(int axisIndex,
+                  int value);
+  int setAxisClearEmergencyInterlock(int axisIndex);
+  int setAxisEmergencyStopInterlock(int axisIndex,
+                             double deceleration);
+  */
+}
+
+// Set safety interlock
+void ecmcSafetyGroup::setSafetyInterlocks() {
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
+    if(!*saxis) {
+      throw std::runtime_error( "Safety: Axis object NULL.");
+    }
+    setAxisEmergencyStopInterlock((*saxis)->axisIndex_,1000);    
+  }
 }
 
 asynStatus ecmcSafetyGroup::readInt32(asynUser *pasynUser, epicsInt32 *value) {
@@ -309,15 +385,12 @@ asynStatus ecmcSafetyGroup::readInt32(asynUser *pasynUser, epicsInt32 *value) {
 
 void ecmcSafetyGroup::addAxis(int axisId, double veloLimit,int standStillTimeMs) {
 
-  ecmcAxisBase *axis= (ecmcAxisBase*) getAxisPointer(axisId);
-  
-  if(axis) {
-    safetyAxis* saxis = new safetyAxis(axis, axisId, veloLimit, standStillTimeMs);
-    axes_.push_back(saxis);
-    axesCounter_++;
-  } else {
-    throw std::out_of_range("Safety: Invalid axis id"); 
+  if(!getAxisValid(axisId)) {  
+    throw std::out_of_range("Safety: Invalid axis id");
   }
+  
+  axes_.push_back(new safetyAxis(axisId, veloLimit, standStillTimeMs));
+  axesCounter_++;
   
   if(cfgDbgMode_) {
     printf("Safety: Added axis %d to safety group \"%s\"\n",axisId,sName_);
