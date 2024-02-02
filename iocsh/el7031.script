@@ -1,11 +1,11 @@
 ##############################################################################
 ## Example config for el7031
 
-require ecmccfg v9.0.1_RC4,"ECMC_VER=v9.0.1_RC4,ENG_MODE=1"
+require ecmccfg v9.0.1_RC4,"ECMC_VER=safety,ENG_MODE=1"
 
 epicsEnvSet(IOC,c6025a)
 # Load components lib
-require ecmccomp sandst_a
+require ecmccomp
 
 ##############################################################################
 ## Configure hardware

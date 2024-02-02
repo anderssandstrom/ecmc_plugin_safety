@@ -56,7 +56,7 @@ class ecmcSafetyGroup : public asynPortDriver {
   //
   int                   status_;
   int                   axesCounter_;
-  static std::vector<ecmcAxisBase*>  axes_;
+  std::vector<ecmcAxisBase*>  axes_;
   
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
