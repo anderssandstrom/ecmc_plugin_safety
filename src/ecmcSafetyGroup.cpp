@@ -34,10 +34,13 @@ extern DBBASE *pdbbase;
  *    - invalid_argument
  *    - runtime_error
 */
-ecmcSafetyGroup::ecmcSafetyGroup(int   objIndex,       // index of this object (if several is created)
-                 char* configStr,
-                 char* portName) 
-                  : asynPortDriver(portName,
+ecmcSafetyGroup::ecmcSafetyGroup(const char *name,
+                                 const char *ec_rampdown_cmd,
+                                 const char *ec_standstill_status,
+                                 int time_delay_ms,
+                                 const char *cfg_string,
+                                 char* portName) 
+                : asynPortDriver(portName,
                    1, /* maxAddr */
                    asynInt32Mask | asynFloat64Mask | asynFloat32ArrayMask |
                    asynFloat64ArrayMask | asynEnumMask | asynDrvUserMask |
@@ -52,23 +55,58 @@ ecmcSafetyGroup::ecmcSafetyGroup(int   objIndex,       // index of this object (
                    0, /* Default priority */
                    0) /* Default stack size */
                    {
-    
-  status_              = 0;
-  asynStatusId_        = -1;
-  axesCounter_         = 0;
-  ecmcSampleRateHz_    = getEcmcSampleRate();
-  dataSourcesLinked_   = 0;
+  sName_                = strdup(name);
+  sEcRampDownCmdNameOrg_   = strdup(ec_rampdown_cmd);
+  sEcAxesStandStillStatOrg_= strdup(ec_standstill_status);
+  sEcRampDownCmdNameStrip_ = strdup(ec_rampdown_cmd);
+  sEcAxesStandStillStatStrip_ = strdup(ec_standstill_status);
+  sConfig_              = strdup(cfg_string);
+  delayMs_              = time_delay_ms;
+  status_               = 0;
+  asynStatusId_         = -1;
+  axesCounter_          = 0;
+  ecmcSampleRateHz_     = getEcmcSampleRate();
+  dataSourcesLinked_    = 0;
+  dataItemRampDownCmd_  = NULL;
+  dataItemStandStillStat_ = NULL;
+  masterId_             = 0;
+  slaveIdRampDown_      = 0;
+  bitRampDown_          = 0;
+  slaveIdStandStill_    = 0;
+  bitStandStill_        = 0;
+  aliasRampDown_[0]     = 0;
+  aliasStandStill_[0]   = 0;
+  
   // Config defaults
-  cfgDbgMode_          = 0;
-
-  parseConfigStr(configStr); // Assigns all configs
+  cfgDbgMode_           = 0;
+  parseConfigStr(cfg_string);
   initAsyn();
+  if(cfgDbgMode_) {
+    printf("Safety: Safety group created:\n"
+           "    Name:                                      %s\n"
+           "    I/O for rampdown command from saftey PLC:  %s\n" 
+           "    I/O for axes standstill status:            %s\n"
+           "    STO delay [ms]:                            %d\n"
+           "    Configuration string:                      %s\n",           
+           sName_,sEcRampDownCmdNameOrg_,sEcAxesStandStillStatOrg_,
+           delayMs_,sConfig_);
+  }
 }
 
-ecmcSafetyGroup::~ecmcSafetyGroup() {   
+ecmcSafetyGroup::~ecmcSafetyGroup() {
+  if(cfgDbgMode_) {
+    printf("Safety: Cleanup\n");
+  }
+
+  free(sName_);
+  free(sEcRampDownCmdNameOrg_);
+  free(sEcAxesStandStillStatOrg_);
+  free(sEcRampDownCmdNameStrip_);
+  free(sEcAxesStandStillStatStrip_);
+  free(sConfig_);
 }
 
-void ecmcSafetyGroup::parseConfigStr(char *configStr) {
+void ecmcSafetyGroup::parseConfigStr(const char *configStr) {
 
   // check config parameters
   if (configStr && configStr[0]) {    
@@ -89,61 +127,147 @@ void ecmcSafetyGroup::parseConfigStr(char *configStr) {
         cfgDbgMode_ = atoi(pThisOption);
       } 
 
-      // ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD (string)
-      if (!strncmp(pThisOption, ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD))) {
-        pThisOption += strlen(ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD);
-        printf("RAMP_DOWN_CMD=%s",pThisOption);
-        //cfgDbgMode_ = atoi(pThisOption);
-      } 
-
-      // ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD (string)
-      if (!strncmp(pThisOption, ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD, strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD))) {
-        pThisOption += strlen(ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD);
-        printf("STANDSTILL_STAT=%s",pThisOption);
-        //cfgDbgMode_ = atoi(pThisOption);
-      } 
-
       pThisOption = pNextOption;
     }
     free(pOptions);
   }
 }
 
-void ecmcSafetyGroup::connectToDataSource() {
-  ///* Check if already linked (one call to enterRT per loaded FFT lib (FFT object))
-  //    But link should only happen once!!*/
-  //if( dataSourcesLinked_ ) {
-  //  return;
-  //}
-  //
-  //// Get dataItem
-  //dataItem_        = (ecmcDataItem*) getEcmcDataItem(cfgDataSourceStr_);
-  //if(!dataItem_) {
-  //  throw std::runtime_error( "Data item NULL." );
-  //}
-  //
-  //dataItemInfo_ = dataItem_->getDataItemInfo();
-//
-  //// Register data callback
-  //callbackHandle_ = dataItem_->regDataUpdatedCallback(f_dataUpdatedCallback, this);
-  //if (callbackHandle_ < 0) {
-  //  throw std::runtime_error( "Failed to register data source callback.");
-  //}
-//
-  //// Check data source
-  //if( !dataTypeSupported(dataItem_->getEcmcDataType()) ) {
-  //  throw std::invalid_argument( "Data type not supported." );
-  //}
-//
-  //// Add oversampling
-  //cfgDataSampleRateHz_ = cfgSampleRateHz_ * dataItem_->getEcmcDataSize()/dataItem_->getEcmcDataElementSize();
-  //setDoubleParam(asynSRateId_, cfgDataSampleRateHz_);
-  //callParamCallbacks();
-//
- // dataSourcesLinked_ = 1;
- // updateStatus(IDLE);
+void ecmcSafetyGroup::validate() { 
+  validateCfgs();
+  connectToDataSources();
+  validateAxes();
+}
 
- dataSourcesLinked_ = 1;
+void ecmcSafetyGroup::validateCfgs() {
+
+  // Validate data sources
+  int masterIdRampDown=-1;
+  if(parseEcPath(sEcRampDownCmdNameOrg_,
+                &masterIdRampDown,
+                &slaveIdRampDown_,
+                aliasRampDown_,
+                &bitRampDown_)) {
+    throw std::runtime_error( "Safety: Parse error: Data source for rampdown cmd.");
+  }
+
+  int masterIdStandStill=-1;
+  if(parseEcPath(sEcAxesStandStillStatOrg_,
+                &masterIdStandStill,
+                &slaveIdStandStill_,
+                aliasStandStill_,
+                &bitStandStill_)) {    
+    throw std::runtime_error( "Safety: Parse error: Data source for standstill status.");
+  }
+
+  if(masterIdStandStill != masterIdRampDown ) {
+    throw std::runtime_error( "Safety: Parse error: Master id for datasources different.");
+  }
+  masterId_ = masterIdStandStill;
+
+  if(bitRampDown_ < 0) {
+    throw std::runtime_error( "Safety: Parse error: Rampdown cmd, bit invalid.");
+  }
+
+  if(bitStandStill_ < 0) {
+    throw std::runtime_error( "Safety: Parse error: Standstill status, bit invalid.");
+  }
+
+  if(cfgDbgMode_) {
+    printf("Safety: I/O link parsed:\n" 
+           "    name:     %s\n"
+           "    masterid: %d\n"
+           "    slaveid:  %d\n"
+           "    alias:    %s\n"
+           "    bit:      %d\n",
+           sEcRampDownCmdNameOrg_,
+           masterIdRampDown,
+           slaveIdRampDown_,
+           aliasRampDown_,
+           bitRampDown_);
+
+    printf("Safety: I/O link parsed:\n" 
+           "    name:     %s\n"
+           "    masterid: %d\n"
+           "    slaveid:  %d\n"
+           "    alias:    %s\n"
+           "    bit:      %d\n",
+           sEcAxesStandStillStatOrg_,
+           masterIdStandStill,
+           slaveIdStandStill_,
+           aliasStandStill_,
+           bitStandStill_);
+  }
+
+  // Now bits are idenfied. Now bits need to be removed in order to find data item.
+  stripBits();
+}
+
+void ecmcSafetyGroup::stripBits() {
+  char * lastdot = strrchr(sEcRampDownCmdNameStrip_,'.');
+  if(lastdot) {
+    lastdot[0] = 0;
+  }
+  else {
+    throw std::runtime_error( "Safety: Failed trim bit from ramp down I/O link.");
+  }
+
+  if(cfgDbgMode_) {
+    printf("Safety: I/O bit removed:\n" 
+           "    before:     %s\n"
+           "    after:      %s\n",
+           sEcRampDownCmdNameOrg_,
+           sEcRampDownCmdNameStrip_);
+  }
+
+  lastdot = strrchr(sEcAxesStandStillStatStrip_,'.');
+  if(lastdot) {
+    lastdot[0] = 0;
+  }
+  else {
+    throw std::runtime_error( "Safety: Failed trim bit from stand still I/O link.");
+  }
+  
+  if(cfgDbgMode_) {
+    printf("Safety: I/O bit removed:\n" 
+           "    before:     %s\n"
+           "    after:      %s\n",
+           sEcAxesStandStillStatOrg_,
+           sEcAxesStandStillStatStrip_);
+  }
+}
+
+void ecmcSafetyGroup::validateAxes() {
+
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
+    if(!*saxis) {
+      throw std::runtime_error( "Safety: Axis object NULL.");
+    }
+  }
+}
+
+void ecmcSafetyGroup::connectToDataSources() {
+  if( dataSourcesLinked_ ) {
+    return;
+  }
+  
+  // Get dataItem for rampdown command
+  dataItemRampDownCmd_ = (ecmcDataItem*) getEcmcDataItem(sEcRampDownCmdNameStrip_);
+  if(!dataItemRampDownCmd_) {
+    throw std::runtime_error( "Safety: Data item for ramp down command NULL.");
+  }
+  
+  // Get dataItem for axes standstill status
+  dataItemStandStillStat_ = (ecmcDataItem*) getEcmcDataItem(sEcAxesStandStillStatStrip_);
+  if(!dataItemStandStillStat_) {
+    throw std::runtime_error( "Safety: Data item for axes standstill status NULL.");
+  }
+  
+  if(cfgDbgMode_) {
+    printf("Safety: Safety group \"%s\"\": Data sources linked.\n",sName_);
+  }
+
+  dataSourcesLinked_ = 1;
 }
 
 void ecmcSafetyGroup::initAsyn() {
@@ -153,7 +277,7 @@ void ecmcSafetyGroup::initAsyn() {
              "." + ECMC_PLUGIN_ASYN_SAFETY_STAT;
   int *paramId = &asynStatusId_;
   if( createParam(0, paramName.c_str(), asynParamInt32, paramId ) != asynSuccess ) {
-    throw std::runtime_error("Failed create asyn parameter mode");
+    throw std::runtime_error("Safety: Failed create asyn parameter mode");
   }
   setIntegerParam(*paramId, (epicsInt32)status_);
 
@@ -183,17 +307,27 @@ asynStatus ecmcSafetyGroup::readInt32(asynUser *pasynUser, epicsInt32 *value) {
   return asynError;
 }
 
-void ecmcSafetyGroup::addAxis(int axisId) {
-  ecmcAxisBase *axis= (ecmcAxisBase*) getAxisPointer(axisId);
+void ecmcSafetyGroup::addAxis(int axisId, double veloLimit,int standStillTimeMs) {
 
+  ecmcAxisBase *axis= (ecmcAxisBase*) getAxisPointer(axisId);
+  
   if(axis) {
-    axes_.push_back(axis);
+    safetyAxis* saxis = new safetyAxis(axis, axisId, veloLimit, standStillTimeMs);
+    axes_.push_back(saxis);
     axesCounter_++;
   } else {
-    throw std::out_of_range("Invalid axis id"); 
+    throw std::out_of_range("Safety: Invalid axis id"); 
+  }
+  
+  if(cfgDbgMode_) {
+    printf("Safety: Added axis %d to safety group \"%s\"\n",axisId,sName_);
   }
 
   return;
+}
+
+std::string ecmcSafetyGroup::getName() {
+  return sName_;
 }
 
 uint8_t   ecmcSafetyGroup::getUint8(uint8_t* data) {

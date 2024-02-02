@@ -26,8 +26,9 @@ extern "C" {
 #include "ecmcSafetyPlgDefs.h"
 #include "ecmcSafetyPlgWrap.h"
 
-static int    lastEcmcError   = 0;
-static char*  lastConfStr         = NULL;
+static int lastEcmcError = 0;
+static int alreadyLoaded = 0;
+static int destructs_ = 0;
 
 /** Optional. 
  *  Will be called once after successfull load into ecmc.
@@ -36,11 +37,14 @@ static char*  lastConfStr         = NULL;
  **/
 int safetyConstruct(char *configStr)
 {
-  //This module is allowed to load several times so no need to check if loaded
-
-  // create FFT object and register data callback
-  lastConfStr = strdup(configStr);
-  return createSafetyGroup(configStr);
+  
+  if(alreadyLoaded) {
+    return  ECMC_PLUGIN_ALREADY_LOADED_ERROR_CODE;
+  }
+  
+  alreadyLoaded = 1;
+  
+  return setCfgString(configStr);
 }
 
 /** Optional function.
@@ -48,10 +52,8 @@ int safetyConstruct(char *configStr)
  **/
 void safetyDestruct(void)
 {
+  destructs_ = 1;
   deleteAllSafetyGroups();
-  if(lastConfStr){
-    free(lastConfStr);
-  }
 }
 
 /** Optional function.
@@ -62,6 +64,8 @@ void safetyDestruct(void)
  **/
 int safetyRealtime(int ecmcError)
 { 
+  if(destructs_) return;
+  
   executeSafetyGroups();
   lastEcmcError = ecmcError;
   return 0;
@@ -71,7 +75,7 @@ int safetyRealtime(int ecmcError)
  *  (for example ecmc PLC variables are defined only at enter of realtime)
  **/
 int safetyEnterRT(){
-  return linkDataToSafetyObjs();
+  return validate();
 }
 
 /** Optional function.
@@ -117,8 +121,6 @@ struct ecmcPluginData pluginDataDef = {
   .desc = "Safety plugin.",
   // Option description
   .optionDesc = "\n    "ECMC_PLUGIN_DBG_PRINT_OPTION_CMD"<1/0>                : Enables/disables printouts from plugin, default = disabled.\n"
-                "    "ECMC_PLUGIN_RAMP_DOWN_ENTRY_OPTION_CMD"<ec entry>       : EtherCat entry input for ramp down cmd (bit).\n"
-                "    "ECMC_PLUGIN_AXES_STANDSTILL_ENTRY_OPTION_CMD"<ec entry> : EtherCat entry output for all axes standstill status (bit).\n"
                 ,
   // Plugin version
   .version = ECMC_PLUGIN_VERSION,

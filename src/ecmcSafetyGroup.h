@@ -20,6 +20,23 @@
 #include "ecmcAxisBase.h"
 #include <vector>
 
+class safetyAxis {
+  public:
+  safetyAxis(ecmcAxisBase* axis,
+             int axisIndex,
+             double veloLimit,
+             int standStillTimeMs) {
+    veloLimit_ = veloLimit;
+    axisIndex_ = axisIndex;
+    axis_ = axis;
+    standStillTimeMs_ = standStillTimeMs;
+  }
+  double        veloLimit_;
+  int           axisIndex_;
+  int           standStillTimeMs_;
+  ecmcAxisBase* axis_;
+};
+
 class ecmcSafetyGroup : public asynPortDriver {
  public:
 
@@ -28,19 +45,28 @@ class ecmcSafetyGroup : public asynPortDriver {
    *    - bad_alloc
    *    - out_of_range
   */
-  ecmcSafetyGroup(int   objIndex,    // index of this object  
-                  char* configStr,
+  ecmcSafetyGroup(const char *name,
+                  const char *ec_rampdown_cmd,
+                  const char *ec_standstill_status,
+                  int time_delay_ms,
+                  const char *cfg_string,
                   char* portName);
+                      
   ~ecmcSafetyGroup();  
 
   // Call just before realtime because then all data sources should be available
-  void                  connectToDataSource();
-  void                  addAxis(int axisId);
+  void                  validate();
+  void                  addAxis(int axisId, double veloLimit,int standStillTimeMs);
   void                  execute();
   virtual asynStatus    readInt32(asynUser *pasynUser, epicsInt32 *value);
+  std::string           getName();
 
  private:
-  void                  parseConfigStr(char *configStr);
+  void                  validateCfgs();
+  void                  validateAxes();
+  void                  stripBits();
+  void                  connectToDataSources();
+  void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
@@ -52,12 +78,29 @@ class ecmcSafetyGroup : public asynPortDriver {
 
   // Asyn
   int                   asynStatusId_;
-
-  //
   int                   status_;
   int                   axesCounter_;
   std::vector<ecmcAxisBase*>  axes_;
   
+  char*                 sName_;
+  char*                 sEcRampDownCmdNameOrg_;
+  char*                 sEcAxesStandStillStatOrg_;
+  char*                 sEcRampDownCmdNameStrip_;
+  char*                 sEcAxesStandStillStatStrip_;
+  char*                 sConfig_;
+  ecmcDataItem         *dataItemRampDownCmd_;    
+  ecmcDataItem         *dataItemStandStillStat_;
+  int                   delayMs_;
+  int                   masterId_;
+  int                   slaveIdRampDown_;
+  int                   bitRampDown_;
+  int                   slaveIdStandStill_;
+  int                   bitStandStill_;
+  char                  aliasRampDown_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+  char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+
+  std::vector<safetyAxis*>  axes_;
+
   // Some generic utility functions
   static uint8_t        getUint8(uint8_t* data);
   static int8_t         getInt8(uint8_t* data);
