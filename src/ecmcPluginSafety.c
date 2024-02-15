@@ -64,7 +64,7 @@ void safetyDestruct(void)
  **/
 int safetyRealtime(int ecmcError)
 { 
-  if(destructs_) return;
+  if(destructs_) return 0;
   
   executeSafetyGroups();
   lastEcmcError = ecmcError;
