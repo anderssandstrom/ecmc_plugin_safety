@@ -120,10 +120,10 @@ controller:
 trajectory:
   # type: 1                                           # Default 0 = trapetz, 1 = S-curve (ruckig)
   axis:
-    velocity: 100                                     # Default velo for axis
-    acceleration: 100                                 # Default acc for axis
-    deceleration: 100                                 # Default dec for axis
-    # emergencyDeceleration: 0.05                     # Deceleration when axis in error state
+    velocity: 500                                     # Default velo for axis
+    acceleration: 200                                 # Default acc for axis
+    deceleration: 200                                 # Default dec for axis
+    emergencyDeceleration: 500                       # Deceleration when axis in error state
     jerk: 10                                          # Default jerk for axis
   jog:
     velocity: 5                                       # Default velo fro JOG (motor record)
@@ -169,7 +169,8 @@ monitoring:
     enable: true                                      # Enable position lag monitoring (following error)
     tolerance: 2                                      # Allowed tolerance
     time: 10                                          # Allowed time outside tolerance  target:
-    enable: false                                     # Enable at target monitoring (needs to be enabled if using motor record)
+  target:
+    enable: true                                     # Enable at target monitoring (needs to be enabled if using motor record)
     tolerance: 0.5                                    # Allowed tolerance
     time: 10                                          # Filter time inside tolerance to be at target
   velocity:
@@ -185,16 +186,16 @@ monitoring:
   #     trajectory: 100                               # Time allowed outside max diff velo before system init halt
   #     drive: 200                                    # Time allowed outside max diff velo before system disables drive
 
-plc:
-  enable: true                                        # Enable axis plc
-  externalCommands: true                              # Allow axis to inputs from PLC
-  file: ${PLC_PATH}test.plc
-  code:                                                # Sync code
-  - "if(static.counter % ${LIMIT} == 0){println('AX PLC: Appended');static.counter:=0;};" # calculate set pos for physical axis
-  - "if(not(static.plc_code_loaded)) {static.counter:=static.counter+1;};"
-  - ec0.s$(DRV_SLAVE).ONE > 1; # Enable axis if one of master axes is enabled
-  - ec0.s$(DRV_SLAVE).ZERO > 1; # calculate set pos for physical axis
-#  velocity_filter:                                    # Filter used to smother velocity feedforward
+#plc:
+#  enable: true                                        # Enable axis plc
+#  externalCommands: true                              # Allow axis to inputs from PLC
+#  file: ${PLC_PATH}test.plc
+#  code:                                                # Sync code
+#  - "if(static.counter % ${LIMIT} == 0){println('AX PLC: Appended');static.counter:=0;};" # calculate set pos for physical axis
+#  - "if(not(static.plc_code_loaded)) {static.counter:=static.counter+1;};"
+#  - ec0.s$(DRV_SLAVE).ONE > 1; # Enable axis if one of master axes is enabled
+#  - ec0.s$(DRV_SLAVE).ZERO > 1; # calculate set pos for physical axis
+#   velocity_filter:                                    # Filter used to smother velocity feedforward
 #    encoder:                                          # Filter plc enc velo
 #      enable: false                                   # Filter enable
 #      size: 100                                       # Filter size

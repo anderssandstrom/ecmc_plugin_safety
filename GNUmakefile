@@ -17,7 +17,8 @@ OPT_CXXFLAGS_YES = -O3
 # dependencies
 ECmasterECMC_VERSION = v1.1.0
 # motorECMC_VERSION = 7.0.7-ESS
-ecmc_VERSION = v9.0.1_RC4
+#ecmc_VERSION = v9.0.1_RC4
+ecmc_VERSION = sandst_a
 
 ################################################################################
 # THIS RELATES TO THE EtherCAT MASTER LIBRARY
