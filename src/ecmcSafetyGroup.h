@@ -65,7 +65,7 @@ class ecmcSafetyGroup : public asynPortDriver {
   void                  stripBits();
   void                  connectToDataSources();
   void                  setAxesSafetyInterlocks(int stop);
-  void                  setAxesEnable(int enable);
+  void                  setAxesDisable();
   void                  setAxesStandstillStatus(int standstill);
   bool                  checkAxesStandstill();
   bool                  checkAxisStandstill(int axisId, double veloLimit);
@@ -101,7 +101,9 @@ class ecmcSafetyGroup : public asynPortDriver {
   int                   slaveIdStandStill_;
   int                   bitStandStill_;
   int                   axesAreStandstill_;
-  
+  int                   axesAreStandstillOld_;
+  int                   printEnableStatus_;
+
   char                  aliasRampDown_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   
