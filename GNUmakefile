@@ -36,7 +36,7 @@ DB_DIR =  $(BASE_DIR)/Db
 
 SOURCES += $(SRC_DIR)/ecmcPluginSafety.c
 SOURCES += $(SRC_DIR)/ecmcSafetyPlgWrap.cpp
-SOURCES += $(SRC_DIR)/ecmcSafetyGroup.cpp
+SOURCES += $(SRC_DIR)/ecmcSS1SafetyGroup.cpp
 
 #SOURCES += $(foreach d,${SRC_DIR}, $(wildcard $d/*.c) $(wildcard $d/*.cpp))
 HEADERS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.h))

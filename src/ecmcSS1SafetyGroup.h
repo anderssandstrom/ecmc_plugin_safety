@@ -23,11 +23,11 @@
 
 class safetyAxis {
   public:
-  safetyAxis(int axisIndex,
+  safetyAxis(int axisId,
              double veloLimit,
              int standStillTimeMs) {
     veloLimit_        = veloLimit;
-    axisId_        = axisIndex;    
+    axisId_           = axisId;    
     standStillTimeMs_ = standStillTimeMs;
     printEnableStat_  = 1;
   }
@@ -38,7 +38,7 @@ class safetyAxis {
   int     printEnableStat_;
 };
 
-class ecmcSafetyGroup : public asynPortDriver {
+class ecmcSS1SafetyGroup : public asynPortDriver {
  public:
 
   /** ecmc Safty Plg class
@@ -46,14 +46,14 @@ class ecmcSafetyGroup : public asynPortDriver {
    *    - bad_alloc
    *    - out_of_range
   */
-  ecmcSafetyGroup(const char *name,
+  ecmcSS1SafetyGroup(const char *name,
                   const char *ec_rampdown_cmd,
                   const char *ec_standstill_status,
                   int time_delay_ms,
                   const char *cfg_string,
                   char* portName);
                       
-  ~ecmcSafetyGroup();  
+  ~ecmcSS1SafetyGroup();  
 
   // Call just before realtime because then all data sources should be available
   void                  validate();
