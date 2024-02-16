@@ -36,9 +36,7 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlAxis.cmd, "FILE=./cfg/axis.yaml,LIMIT=1
 ##############################################################################
 ## Load safety plugin
 #
-#- PLUGIN_ID             = Plugin instansiation index, must be unique for each call
-
-require ecmc_plugin_safety sandst_a "PLUGIN_ID=0"
+require ecmc_plugin_safety sandst_a
 
 ecmcAddSS1SafetyGroup("first","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ZERO.0","ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ZERO.1",500)
 ecmcAddAxisToSafetyGroup("first",1,1,0)
