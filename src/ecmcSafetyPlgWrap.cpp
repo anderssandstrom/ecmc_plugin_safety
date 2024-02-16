@@ -21,12 +21,12 @@
 
 #include <iocsh.h>
 #include "ecmcSafetyPlgWrap.h"
-#include "ecmcSafetyGroup.h"
+#include "ecmcSS1SafetyGroup.h"
 
 #define ECMC_PLUGIN_MAX_PORTNAME_CHARS 64
 #define ECMC_PLUGIN_PORTNAME_PREFIX "PLUGIN.SAFETY"
 
-static std::vector<ecmcSafetyGroup*>  safetyGroups;
+static std::vector<ecmcSS1SafetyGroup*>  safetyGroups;
 static int safetyGroupsCounter = 0;
 static char portNameBuffer[ECMC_PLUGIN_MAX_PORTNAME_CHARS];
 
@@ -42,15 +42,15 @@ int createSafetyGroup(const char *name,
                       const char *ec_standstill_status,
                       int time_delay_ms) {
 
-  // create new ecmcSafetyGroup object
-  ecmcSafetyGroup* safetyGroup = NULL;
+  // create new ecmcSS1SafetyGroup object
+  ecmcSS1SafetyGroup* safetyGroup = NULL;
 
   // create asynport name for new object ()
   memset(portNameBuffer, 0, ECMC_PLUGIN_MAX_PORTNAME_CHARS);
   snprintf (portNameBuffer, ECMC_PLUGIN_MAX_PORTNAME_CHARS,
             ECMC_PLUGIN_PORTNAME_PREFIX "_%d", safetyGroupsCounter);
   try {
-    safetyGroup = new ecmcSafetyGroup(name,
+    safetyGroup = new ecmcSS1SafetyGroup(name,
                                       ec_rampdown_cmd,
                                       ec_standstill_status,
                                       time_delay_ms,
@@ -75,7 +75,7 @@ int addAxisToSafetyGroup(const char *groupName,
                          double veloLimit,
                          int standStillTimeMs) {
   // Find group by name
-  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSS1SafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     bool found = strcmp(groupName, (*psafetyGroup)->getName().c_str()) == 0;   
     if(found) {
       (*psafetyGroup)->addAxis(axisId,veloLimit,standStillTimeMs);
@@ -90,7 +90,7 @@ void deleteAllSafetyGroups() {
   
   return;  // The delete process results in seg fault.. need to investigate..
 
-  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSS1SafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       delete (*psafetyGroup);
     }
@@ -98,7 +98,7 @@ void deleteAllSafetyGroups() {
 }
 
 int validate() {
-  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSS1SafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       try {
         (*psafetyGroup)->validate();
@@ -114,7 +114,7 @@ int validate() {
 
 int executeSafetyGroups() {
 
-  for(std::vector<ecmcSafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
+  for(std::vector<ecmcSS1SafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
     if(*psafetyGroup) {
       try {
         (*psafetyGroup)->execute();
@@ -129,11 +129,11 @@ int executeSafetyGroups() {
 }
 
 /** 
- * EPICS iocsh shell command: ecmcAddSafetyGroup
+ * EPICS iocsh shell command: ecmcAddSS1SafetyGroup
 */
-void ecmcAddSafetyGroupPrintHelp() {
+void ecmcAddSS1SafetyGroupPrintHelp() {
   printf("\n");
-  printf("       Use ecmcAddSafetyGroup(<name>, <ec_rampdown_cmd>, <ec_standstill_status>,<time_delay_ms>)\n");
+  printf("       Use ecmcAddSS1SafetyGroup(<name>, <ec_rampdown_cmd>, <ec_standstill_status>,<time_delay_ms>)\n");
   printf("          <name>                     : Name of group.\n");
   printf("          <ec_rampdown_cmd>          : Ethercat entry input for rampdown cmd.\n");
   printf("          <ec_standstill_status>     : Ethercat entry output for group standstill status.\n");
@@ -141,27 +141,26 @@ void ecmcAddSafetyGroupPrintHelp() {
   printf("\n");
 }
 
-int ecmcAddSafetyGroup(const char* name, const char* ec_rampdown_cmd,const char* ec_standstill_status,int time_delay_ms) {
+int ecmcAddSS1SafetyGroup(const char* name, const char* ec_rampdown_cmd,const char* ec_standstill_status,int time_delay_ms) {
   if(!name) {
-    printf("Error: name.\n");
-    ecmcAddSafetyGroupPrintHelp();
+    ecmcAddSS1SafetyGroupPrintHelp();
     return asynError;
   }
 
   if(strcmp(name,"-h") == 0 || strcmp(name,"--help") == 0 ) {
-    ecmcAddSafetyGroupPrintHelp();
+    ecmcAddSS1SafetyGroupPrintHelp();
     return asynSuccess;
   }
 
   if(!ec_rampdown_cmd) {
     printf("Error: ec_rampdown_cmd ethercat entry not defined.\n");
-    ecmcAddSafetyGroupPrintHelp();
+    ecmcAddSS1SafetyGroupPrintHelp();
     return asynError;
   }
 
   if(!ec_standstill_status) {
     printf("Error: ec_standstill_status ethercat entry not defined.\n");
-    ecmcAddSafetyGroupPrintHelp();
+    ecmcAddSS1SafetyGroupPrintHelp();
     return asynError;
   }
   if(time_delay_ms <= 0) {
@@ -194,9 +193,9 @@ static const iocshArg *const initArgs_1[]  = { &initArg0_1,
                                                &initArg2_1,
                                                &initArg3_1};
 
-static const iocshFuncDef    initFuncDef_1 = { "ecmcAddSafetyGroup", 4, initArgs_1 };
+static const iocshFuncDef    initFuncDef_1 = { "ecmcAddSS1SafetyGroup", 4, initArgs_1 };
 static void initCallFunc_1(const iocshArgBuf *args) {
-  ecmcAddSafetyGroup(args[0].sval, args[1].sval, args[2].sval, args[3].ival);
+  ecmcAddSS1SafetyGroup(args[0].sval, args[1].sval, args[2].sval, args[3].ival);
 }
 
 /** 
@@ -213,8 +212,7 @@ void ecmcAddAxisToSafetyGroupPrintHelp() {
 }
 
 int ecmcAddAxisToSafetyGroup(const char* name, int axis_id, double velo_lim, int stand_still_time) {
-  if(!name) {
-    printf("Error: name.\n");
+  if(!name) {    
     ecmcAddAxisToSafetyGroupPrintHelp();
     return asynError;
   }

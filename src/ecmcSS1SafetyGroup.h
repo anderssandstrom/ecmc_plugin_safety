@@ -23,19 +23,22 @@
 
 class safetyAxis {
   public:
-  safetyAxis(int axisIndex,
+  safetyAxis(int axisId,
              double veloLimit,
              int standStillTimeMs) {
-    veloLimit_ = veloLimit;
-    axisIndex_ = axisIndex;    
+    veloLimit_        = veloLimit;
+    axisId_           = axisId;    
     standStillTimeMs_ = standStillTimeMs;
+    printEnableStat_  = 1;
   }
-  double        veloLimit_;
-  int           axisIndex_;
-  int           standStillTimeMs_;  
+
+  double  veloLimit_;
+  int     axisId_;
+  int     standStillTimeMs_;
+  int     printEnableStat_;
 };
 
-class ecmcSafetyGroup : public asynPortDriver {
+class ecmcSS1SafetyGroup : public asynPortDriver {
  public:
 
   /** ecmc Safty Plg class
@@ -43,14 +46,14 @@ class ecmcSafetyGroup : public asynPortDriver {
    *    - bad_alloc
    *    - out_of_range
   */
-  ecmcSafetyGroup(const char *name,
+  ecmcSS1SafetyGroup(const char *name,
                   const char *ec_rampdown_cmd,
                   const char *ec_standstill_status,
                   int time_delay_ms,
                   const char *cfg_string,
                   char* portName);
                       
-  ~ecmcSafetyGroup();  
+  ~ecmcSS1SafetyGroup();  
 
   // Call just before realtime because then all data sources should be available
   void                  validate();
@@ -62,13 +65,15 @@ class ecmcSafetyGroup : public asynPortDriver {
  private:
   void                  validateCfgs();
   void                  validateAxes();
-  void                  stripBits();
   void                  connectToDataSources();
   void                  setAxesSafetyInterlocks(int stop);
   void                  setAxesDisable();
   void                  setAxesStandstillStatus(int standstill);
   bool                  checkAxesStandstill();
-  bool                  checkAxisStandstill(int axisId, double veloLimit);
+  bool                  checkAxisStandstill(safetyAxis* axis);
+  bool                  checkAxisStandstillAndDisableIfNeeded(safetyAxis* axis);
+  bool                  checkAxesStandstillAndDisableIfNeeded();
+  void                  resetPrintoutStatus();
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
