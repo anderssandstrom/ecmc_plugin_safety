@@ -65,7 +65,6 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
  private:
   void                  validateCfgs();
   void                  validateAxes();
-  void                  stripBits();
   void                  connectToDataSources();
   void                  setAxesSafetyInterlocks(int stop);
   void                  setAxesDisable();
