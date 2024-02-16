@@ -26,13 +26,16 @@ class safetyAxis {
   safetyAxis(int axisIndex,
              double veloLimit,
              int standStillTimeMs) {
-    veloLimit_ = veloLimit;
-    axisIndex_ = axisIndex;    
+    veloLimit_        = veloLimit;
+    axisId_        = axisIndex;    
     standStillTimeMs_ = standStillTimeMs;
+    printEnableStat_  = 1;
   }
-  double        veloLimit_;
-  int           axisIndex_;
-  int           standStillTimeMs_;  
+
+  double  veloLimit_;
+  int     axisId_;
+  int     standStillTimeMs_;
+  int     printEnableStat_;
 };
 
 class ecmcSafetyGroup : public asynPortDriver {
@@ -68,7 +71,10 @@ class ecmcSafetyGroup : public asynPortDriver {
   void                  setAxesDisable();
   void                  setAxesStandstillStatus(int standstill);
   bool                  checkAxesStandstill();
-  bool                  checkAxisStandstill(int axisId, double veloLimit);
+  bool                  checkAxisStandstill(safetyAxis* axis);
+  bool                  checkAxisStandstillAndDisableIfNeeded(safetyAxis* axis);
+  bool                  checkAxesStandstillAndDisableIfNeeded();
+  void                  resetPrintoutStatus();
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   double                ecmcSampleRateHz_;
