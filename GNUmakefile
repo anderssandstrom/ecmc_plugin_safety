@@ -41,5 +41,5 @@ SOURCES += $(SRC_DIR)/ecmcSS1SafetyGroup.cpp
 #SOURCES += $(foreach d,${SRC_DIR}, $(wildcard $d/*.c) $(wildcard $d/*.cpp))
 HEADERS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.h))
 DBDS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.dbd))
-SCRIPTS += $(BASE_DIR)/scripts/startup.cmd
+SCRIPTS += $(BASE_DIR)/startup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)
