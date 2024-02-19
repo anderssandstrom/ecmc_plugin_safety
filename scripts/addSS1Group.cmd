@@ -1,8 +1,13 @@
 
 #==============================================================================
 # addSS1Group.cmd
+#-
+#- !!!!!!!!!!!!!  IMPORTANT  !!!!!!!!! 
+#- This plugin has _NO_ safety rated functionalities.
+#- The intended use of this plugin is only to handle interfacing with a safety PLC.
+#-
 #-------------- Information:
-#- Description: ecmc_plugin_motion startup.cmd
+#- Description: Create a SS1 motion group
 #-
 #- by Anders Sandström, Paul Scherrer Institute, 2023
 #- email: anders.sandstroem@psi.ch
@@ -24,4 +29,5 @@
 #-           <time_delay_ms>            : Time delay of STO [ms].
 ecmcAddSS1SafetyGroup("${NAME}","${EC_RAMP_DOWN_CMD}","${EC_STANDSTILL_STAT}",${DELAY_MS=0})
 
+#- Load SS1 group records
 dbLoadRecords("ss1.template","P=${ECMC_PREFIX},NAME=${NAME}")
