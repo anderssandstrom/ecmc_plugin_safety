@@ -183,10 +183,37 @@ void ecmcSS1SafetyGroup::validateCfgs() {
 
 void ecmcSS1SafetyGroup::validateAxes() {
 
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    if(!(*saxis)) {
+  // Ensure that axis is not linked twice to group 
+  for(std::vector<safetyAxis*>::iterator iaxis = axes_.begin(); iaxis != axes_.end(); ++iaxis) {
+    int axisLinkedCounter = 0;
+    
+    if(!(*iaxis)) {
       throw std::runtime_error( "Safety: Axis object NULL.");
     }
+    int axisCheck_1 = (*iaxis)->axisId_;
+    int axisCheck_2 = -1;
+    for(std::vector<safetyAxis*>::iterator jaxis = axes_.begin(); jaxis != axes_.end(); ++jaxis) {
+      if(!(*jaxis)) {
+        throw std::runtime_error( "Safety: Axis object NULL.");
+      }
+
+      axisCheck_2 =(*jaxis)->axisId_;
+      if( axisCheck_1 == axisCheck_2) {
+        axisLinkedCounter++;
+      }
+    }
+
+    if(axisLinkedCounter > 1) {
+      if(cfgDbgMode_) {
+        printf("Safety %s: Axis %d linked %d times to group\n",
+              sName_,axisCheck_2,axisLinkedCounter);
+      }
+      throw std::runtime_error( "Safety: Axis linked multiple times");
+    }    
+  }
+
+  // Check axis object exists and valid
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
     if(!getAxisValid((*saxis)->axisId_)) {
       throw std::runtime_error( "Safety: Ecmc Axis object not valid.");
     }
