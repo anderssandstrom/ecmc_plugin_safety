@@ -15,6 +15,7 @@
 #define ECMC_MOTION_PLG_DEFS_H_
 
 #define ECMC_PLUGIN_ASYN_PREFIX          "plugin.safety"
+#define ECMC_PLUGIN_ASYN_SS1             "ss1"
 
 // Options
 #define ECMC_PLUGIN_DBG_PRINT_OPTION_CMD "DBG_PRINT="

@@ -21,6 +21,13 @@
 #include "ecmcEc.h"
 #include <vector>
 
+typedef struct {
+  bool               error              : 1;
+  bool               rampDownCmdActive  : 1;
+  bool               axesAtStandstill   : 1;
+  int                dummy              : 29;
+} ecmcSafetyStatusWd;
+
 class safetyAxis {
   public:
   safetyAxis(int axisId,
@@ -76,6 +83,7 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   void                  resetPrintoutStatus();
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
+  void                  refreshAsyn();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
   int                   objectId_;           // Unique object id
@@ -88,7 +96,9 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
 
   // Asyn
   int                   asynStatusId_;
-  int                   status_;
+  ecmcSafetyStatusWd    status_;
+  int*                  ptrStatus_;
+
   int                   axesCounter_;
   std::vector<safetyAxis*>  axes_;
   
@@ -116,18 +126,6 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   ecmcEcEntry          *ecEntryRampDown_;
   ecmcEcEntry          *ecEntryStandstill_;
   
-  // Some generic utility functions
-  static uint8_t        getUint8(uint8_t* data);
-  static int8_t         getInt8(uint8_t* data);
-  static uint16_t       getUint16(uint8_t* data);
-  static int16_t        getInt16(uint8_t* data);
-  static uint32_t       getUint32(uint8_t* data);
-  static int32_t        getInt32(uint8_t* data);
-  static uint64_t       getUint64(uint8_t* data);
-  static int64_t        getInt64(uint8_t* data);
-  static float          getFloat32(uint8_t* data);
-  static double         getFloat64(uint8_t* data);
-  static size_t         getEcDataTypeByteSize(ecmcEcDataType dt);
   static std::string    to_string(int value);
 };
 
