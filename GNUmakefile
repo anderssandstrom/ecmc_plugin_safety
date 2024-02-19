@@ -42,4 +42,6 @@ SOURCES += $(SRC_DIR)/ecmcSS1SafetyGroup.cpp
 HEADERS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.h))
 DBDS += $(foreach d,${SRC_DIR}, $(wildcard $d/*.dbd))
 SCRIPTS += $(BASE_DIR)/startup.cmd
+SCRIPTS += $(BASE_DIR)/scripts/addSS1Group.cmd
+SCRIPTS += $(BASE_DIR)/scripts/addAxisToGroup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)

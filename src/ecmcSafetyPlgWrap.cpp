@@ -48,7 +48,7 @@ int createSafetyGroup(const char *name,
   // create asynport name for new object ()
   memset(portNameBuffer, 0, ECMC_PLUGIN_MAX_PORTNAME_CHARS);
   snprintf (portNameBuffer, ECMC_PLUGIN_MAX_PORTNAME_CHARS,
-            ECMC_PLUGIN_PORTNAME_PREFIX "_%d", safetyGroupsCounter);
+            ECMC_PLUGIN_PORTNAME_PREFIX ".GROUP.%s",name );
   try {
     safetyGroup = new ecmcSS1SafetyGroup(name,
                                       ec_rampdown_cmd,
