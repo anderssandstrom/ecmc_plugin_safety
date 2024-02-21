@@ -12,7 +12,7 @@
 ##
 
 epicsEnvSet(IOC,c6025a)
-require ecmccfg v9.0.1_RC4,"ECMC_VER=v9.0.1_RC4,ENG_MODE=1"
+require ecmccfg "ENG_MODE=1"
 
 ##############################################################################
 ## Load components lib
@@ -48,7 +48,7 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlAxis.cmd, "FILE=./cfg/axis.yaml,LIMIT=1
 ##############################################################################
 ## Load safety plugin
 #
-require ecmc_plugin_safety v9.0.1_RC4
+require ecmc_plugin_safety
 
 # Create SS1 group
 epicsEnvSet(EC_RAMP_DOWN,"ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ZERO.0")
