@@ -56,7 +56,7 @@ int createSafetyGroup(const char *name,
   // ensure group does not already exist
   ecmcSS1SafetyGroup* safetyGroup = getGroupFromName(name);
   if( safetyGroup ) {
-    printf("Safety: Error, group %s already defined. Plugin will unload.\n");
+    printf("Safety: Error, group %s already defined. Plugin will unload.\n",name);
     throw std::runtime_error( "Safety: Error, group already defined.");
   }
 
