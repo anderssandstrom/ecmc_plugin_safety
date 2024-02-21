@@ -48,7 +48,6 @@ ecmcSS1SafetyGroup* getGroupFromName(const char *name) {
   return NULL;
 }
 
-
 int createSafetyGroup(const char *name,
                       const char *ec_rampdown_cmd,
                       const char *ec_standstill_status,
