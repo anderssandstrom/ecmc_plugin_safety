@@ -103,7 +103,7 @@ Triggering of e-stop:
 * Velo 500mm/s 
 * Stop ramp 1200mm/s/s
 
-[Test data](./doc/data_log.txt)
+[Test data](docs/data_log.txt)
 
-![Velocity](./doc/velo.png)
-![Digital](./doc/digital.png)
+![Velocity](docs/velo.png)
+![Digital](docs/digital.png)
