@@ -41,12 +41,11 @@ Axes that needs the SS1 fucntionality can be added to this group with the ecmcAd
 This command is also wrapped in a snippet addSS1Group.cmd with the follwoing parameters:
 * NAME               : Name of group
 * EC_RAMP_DOWN       : Ethercat input of ramp down signal from safety PLC
-* EC_AXES_STANDSTILL : Ethercat output for signaling safetysystem that all axes are at standstill.
+* EC_AXES_STANDSTILL : Ethercat output for signaling safetysystem that all axes are at rest.
 * DELAY_MS           : Safety system delay time of STO or removal of power
 
 Example:
 ```
-
 # Create SS1 group
 epicsEnvSet(EC_RAMP_DOWN,"ec${ECMC_EC_MASTER_ID}.s${BI_SLAVE}.binaryInput08.0")
 epicsEnvSet(EC_AXES_STANDSTILL,"ec${ECMC_EC_MASTER_ID}.s${BO_SLAVE}.binaryOutput07.0")
@@ -70,7 +69,15 @@ Note: The "filter_time" parameter is not used right now. As soon as the axis is 
 
 Note: The plugin checks the trajectory generated velocity setpoint and not the actual velocity.
 
-This command is also wrapped in a snippet addAxisToSafetyGroup.cmd with the following parameters
+This command is also wrapped in a snippet addAxisToSafetyGroup.cmd with the following parameters:
+* NAME        : Name of group to add axis to (group must be created first with addSS1Group.cmd)
+* AX_ID       : ecmc axis index of axis to add
+* VELO_LIM    : Velocity limit [EGU of axis], default 0. If setpoint and actual velocity is lower or equal than VELO_LIM the axis is considered to be at rest
+
+Example:
+```
+${SCRIPTEXEC} ${ecmc_plugin_safety_DIR}addAxisToSafetyGroup.cmd "NAME=first,AX_ID=1,VELO_LIM=1"
+```
 
 # Example of startup script:
 ```

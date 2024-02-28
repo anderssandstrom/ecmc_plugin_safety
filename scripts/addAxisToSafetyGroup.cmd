@@ -1,6 +1,6 @@
 
 #==============================================================================
-# addAxisToGroup.cmd
+# addAxisToSafetyGroup.cmd
 #-
 #- !!!!!!!!!!!!!  IMPORTANT  !!!!!!!!! 
 #- This plugin has _NO_ safety rated functionalities.
