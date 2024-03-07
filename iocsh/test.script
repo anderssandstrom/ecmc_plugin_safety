@@ -12,7 +12,7 @@
 ##
 
 epicsEnvSet(IOC,c6025a)
-require ecmccfg "ENG_MODE=1"
+require ecmccfg safety2 "ECMC_VER=safety2,ENG_MODE=1"
 
 ##############################################################################
 ## Load components lib
