@@ -12,15 +12,12 @@
 ##
 
 epicsEnvSet(IOC,c6025a)
-require ecmccfg safety2 "ECMC_VER=safety2,ENG_MODE=1"
+require ecmccfg safety2 "ECMC_VER=safety2_v7.0.9ESS,ENG_MODE=1"
 
 ##############################################################################
 ## Load components lib
 #
 require ecmccomp
-
-##############################################################################
-## Configure hardware
 
 epicsEnvSet("DRV_SLAVE",              "13")
 ${SCRIPTEXEC} ${ecmccfg_DIR}addSlave.cmd, "SLAVE_ID=$(DRV_SLAVE), HW_DESC=EL7041-0052"
@@ -43,12 +40,13 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlAxis.cmd, "FILE=./cfg/axis.yaml,LIMIT=1
 ##############################################################################
 ## PLC 1
 #
-#-${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlPlc.cmd, "FILE=./plc/plc_cfg.yaml,LIMIT=5000,TYPE=1"
+epicsEnvSet(PLC_PATH,"./plc/")
+${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlPlc.cmd, "FILE=./plc/plc_cfg.yaml,LIMIT=5000,TYPE=1"
 
 ##############################################################################
 ## Load safety plugin
 #
-require ecmc_plugin_safety
+require ecmc_plugin_safety safety2_v7.0.9ESS
 
 # Create SS1 group
 epicsEnvSet(EC_RAMP_DOWN,"ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ZERO.0")
