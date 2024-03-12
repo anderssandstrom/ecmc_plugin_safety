@@ -12,7 +12,7 @@
 ##
 
 epicsEnvSet(IOC,c6025a)
-require ecmccfg safety2 "ECMC_VER=safety2_v7.0.9ESS,ENG_MODE=1"
+require ecmccfg 9.2.0 "ECMC_VER=9.2.0,ENG_MODE=1"
 
 ##############################################################################
 ## Load components lib
@@ -46,7 +46,7 @@ ${SCRIPTEXEC} ${ECMC_CONFIG_ROOT}loadYamlPlc.cmd, "FILE=./plc/plc_cfg.yaml,LIMIT
 ##############################################################################
 ## Load safety plugin
 #
-require ecmc_plugin_safety safety2_v7.0.9ESS
+require ecmc_plugin_safety
 
 # Create SS1 group
 epicsEnvSet(EC_RAMP_DOWN,"ec${ECMC_EC_MASTER_ID}.s${DRV_SLAVE}.ZERO.0")
