@@ -56,56 +56,59 @@ ecmcSS1SafetyGroup::ecmcSS1SafetyGroup(const char *name,
                    0, /* Default priority */
                    0) /* Default stack size */
                    {
-  sName_                      = strdup(name);
-  sEcRampDownCmdNameOrg_      = strdup(ec_rampdown_cmd);
-  sEcRampDownCmdNameStrip_    = strdup(ec_rampdown_cmd);
-  sEcAxesStandStillStatOrg_   = strdup(ec_standstill_status);
-  sEcAxesStandStillStatStrip_ = strdup(ec_standstill_status);
-  sEcReduceVeloOrg_           = strdup(ec_limit_velo);
-  sEcReduceVeloStrip_         = strdup(ec_limit_velo);
-
-  sConfig_              = strdup(cfg_string);
-  delayMs_              = time_delay_ms;
+  sName_                    = strdup(name);
+  sEcRampDownCmdNameOrg_    = strdup(ec_rampdown_cmd);
+  sEcAxesStandStillStatOrg_ = strdup(ec_standstill_status);
+  sEcLimitVeloOrg_          = strdup(ec_limit_velo);
+  limitMaxVeloEnable_       = 1;
+  
+  if(strcmp(sEcLimitVeloOrg_, "empty") == 0) {
+    limitMaxVeloEnable_     = 0;
+  }
+  
+  sConfig_                  = strdup(cfg_string);
+  delayMs_                  = time_delay_ms;  
+  ptrStatus_                = (int*)&status_;
+  asynStatusId_             = -1;
+  axesCounter_              = 0;
+  ecmcSampleRateHz_         = getEcmcSampleRate();
+  dataSourcesLinked_        = 0;
+  ecMaster_                 = NULL;
+  ecEntryRampDown_          = NULL;
+  ecEntryStandstill_        = NULL;
+  ecEntryLimitVelo_         = NULL;
+  masterId_                 = 0;
+  slaveIdRampDown_          = 0;
+  bitRampDown_              = 0;
+  slaveIdStandStill_        = 0;
+  bitStandStill_            = 0;
+  aliasRampDown_[0]         = 0;  
+  aliasStandStill_[0]       = 0;
+  aliasLimitVelo_[0]        = 0;
+  rampDownCmd_              = 0;
+  axesAreStandstill_        = 0;
+  rampDownCmdOld_           = 0;
+  axesAreStandstillOld_     = 0;
+  printEnableStatus_        = 1;
+  limitVeloCmdOld_          = 0;
+  limitVeloCmd_             = 0;
+  cfgDbgMode_               = 0;
   memset(&status_,0,sizeof(status_));
-  ptrStatus_            = (int*)&status_;
-  asynStatusId_         = -1;
-  axesCounter_          = 0;
-  ecmcSampleRateHz_     = getEcmcSampleRate();
-  dataSourcesLinked_    = 0;
-  ecMaster_             = NULL;
-  ecEntryRampDown_      = NULL;
-  ecEntryStandstill_    = NULL;
-  ecEntryLimitVelo_     = NULL;
-  masterId_             = 0;
-  slaveIdRampDown_      = 0;
-  bitRampDown_          = 0;
-  slaveIdStandStill_    = 0;
-  bitStandStill_        = 0;
-  aliasRampDown_[0]     = 0;  
-  aliasStandStill_[0]   = 0;
-  aliasLimitVelo_[0]    = 0;
-  rampDownCmd_          = 0;
-  axesAreStandstill_    = 0;
-  rampDownCmdOld_       = 0;
-  axesAreStandstillOld_ = 0;
-  printEnableStatus_    = 1;
-  limitVeloCmdOld_      = 0;
-  limitVeloCmd_         = 0;
 
-  // Config defaults
-  cfgDbgMode_           = 0;
   parseConfigStr(cfg_string);
   initAsyn();
   if(cfgDbgMode_) {
-    printf("Safety %s: Safety group created:\n"
-           "    Type:                                      SS1\n"
-           "    Name:                                      %s\n"
-           "    I/O for rampdown command from saftey PLC:  %s\n" 
-           "    I/O for axes standstill status:            %s\n"
-           "    STO delay [ms]:                            %d\n"
-           "    Configuration string:                      %s\n",           
+    printf("Safety %s: Group created:\n"
+           "    Type:                                        SS1-t\n"
+           "    Name:                                        %s\n"
+           "    I/O for rampdown command from saftey PLC:    %s\n" 
+           "    I/O for axes standstill status:              %s\n"
+           "    I/O for velo limit command from safety PLC:  %s\n"
+           "    STO delay [ms]:                              %d\n"
+           "    Configuration string:                        %s\n",           
            sName_,sName_,sEcRampDownCmdNameOrg_,
-           sEcAxesStandStillStatOrg_,delayMs_,sConfig_);
+           sEcAxesStandStillStatOrg_,sEcLimitVeloOrg_,
+           delayMs_,sConfig_);
   }
 }
 
@@ -117,11 +120,8 @@ ecmcSS1SafetyGroup::~ecmcSS1SafetyGroup() {
   free(sName_);
   free(sEcRampDownCmdNameOrg_);
   free(sEcAxesStandStillStatOrg_);
-  free(sEcRampDownCmdNameStrip_);
-  free(sEcAxesStandStillStatStrip_);
   free(sConfig_);
-  free(sEcReduceVeloOrg_);
-  free(sEcReduceVeloStrip_);
+  free(sEcLimitVeloOrg_);
 }
 
 void ecmcSS1SafetyGroup::parseConfigStr(const char *configStr) {
@@ -179,7 +179,7 @@ void ecmcSS1SafetyGroup::validateCfgs() {
   }
 
   int masterIdLimitVelo=-1;
-  if(parseEcPath(sEcReduceVeloOrg_,
+  if(parseEcPath(sEcLimitVeloOrg_,
                 &masterIdLimitVelo,
                 &slaveIdLimitVelo_,
                 aliasLimitVelo_,
@@ -187,7 +187,7 @@ void ecmcSS1SafetyGroup::validateCfgs() {
     throw std::runtime_error( "Safety: Parse error: Data source for limit velo.");
   }
 
-  if(masterIdStandStill != masterIdRampDown || sEcReduceVeloOrg_ != masterIdRampDown) {
+  if(masterIdStandStill != masterIdRampDown || masterIdLimitVelo != masterIdRampDown) {
     throw std::runtime_error( "Safety: Parse error: Master id for datasources different.");
   }
   masterId_ = masterIdStandStill;
@@ -248,6 +248,22 @@ void ecmcSS1SafetyGroup::validateAxes() {
   if(axisCounter == 0) {
     printf("Safety %s: Error, group empty (axis count zero)\n",sName_);
     throw std::runtime_error( "Safety: Error, empty group not allowed.");
+  }
+
+  // Check if max velo enabled in axis
+  int axesMaxVeloEnabled = 0;
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
+    axesMaxVeloEnabled = (*saxis)->veloMaxLimitEnabled_ || axesMaxVeloEnabled;
+  }
+
+  if(limitMaxVeloEnable_ && !axesMaxVeloEnabled) {
+    printf("Safety %s: Error, Limit max velo enabled but no axis configured with max velo\n",sName_);
+    throw std::runtime_error( "Safety: Error, Limit max velo enabled but no axis configured with max velo");
+  }
+
+  if(!limitMaxVeloEnable_ && axesMaxVeloEnabled) {
+    printf("Safety %s: Error, Limit max velo disabled but axis configured with a max velo\n",sName_);
+    throw std::runtime_error( "Safety: Error, Limit max velo disabled but axis configured with a max velo");
   }
 }
 
@@ -384,6 +400,11 @@ void ecmcSS1SafetyGroup::exeRampDown() {
 
 // Limit velo if needed
 void ecmcSS1SafetyGroup::exeLimitVelo() {
+
+  if(!limitMaxVeloEnable_) {
+    return;
+  }
+
     uint64_t data = 0;
   // Read ramp down command from safety plc
   if(ecEntryLimitVelo_->readBit(bitLimitVelo_,
@@ -405,15 +426,20 @@ void ecmcSS1SafetyGroup::exeLimitVelo() {
 
     resetPrintoutStatus();
     if(cfgDbgMode_) {
-      if(rampDownCmd_) {
+      if(limitVeloCmd_) {
         printf("Safety %s: Limit velo cmd active\n",sName_);
       } else {
         printf("Safety %s: Limit velo cmd not active\n",sName_);
       }
     }
   }
+  
+  if(limitVeloCmd_) {    
+    checkAxesMaxVeloAndDisableIfNeeded();
+  }
 
-  if()
+  // Write velo limit and activation to ecmc axis object
+  setAxesMaxVelo();
 }
 
 // Executed by ecmc rt thread.
@@ -453,9 +479,53 @@ void ecmcSS1SafetyGroup::setAxesStandstillStatus(int standstill) {
 bool ecmcSS1SafetyGroup::checkAxesStandstill() {
   bool standstill = 1;
   for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    standstill= standstill && checkAxisStandstill((*saxis));    
+    standstill= standstill && checkAxisStandstill((*saxis));
   }
   return standstill;
+}
+
+// Check max velo violation
+void ecmcSS1SafetyGroup::checkAxesMaxVeloAndDisableIfNeeded() {
+  if(!limitVeloCmd_) {
+    return;
+  }
+
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
+    if(!(*saxis)->veloMaxLimitEnabled_) {
+      break;
+    }
+    if(checkAxisMaxVelo((*saxis))) {
+      printf("Safety %s: Axis %d, velo too high, disabling axis.\n", sName_, (*saxis)->axisId_);
+      setAxisEnable((*saxis)->axisId_,0);
+    }
+  }
+  return;
+}
+
+// Set max velo in axis object
+void ecmcSS1SafetyGroup::setAxesMaxVelo() {
+  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
+    if( (*saxis)->veloMaxLimitEnabled_ ) {
+      setAxisExtMaxVelo((*saxis)->axisId_,0.95*(*saxis)->veloMaxLimit_,limitVeloCmd_);
+    }
+  }
+}
+
+bool ecmcSS1SafetyGroup::checkAxisMaxVelo(safetyAxis* axis) {
+  double traj = 1;
+
+  int err = getAxisTrajVelo(axis->axisId_, &traj);
+  if(err) {
+    return 0;
+  }
+
+  double enc = 1;
+  err = getAxisEncVelo(axis->axisId_, &enc);
+  if(err) {
+    return 0;
+  }
+
+  return std::abs(traj) >= axis->veloMaxLimit_ || std::abs(enc) >= axis->veloMaxLimit_;
 }
 
 // Check standstill axis
@@ -504,7 +574,7 @@ void ecmcSS1SafetyGroup::setAxesDisable() {
     if(!*saxis) {
       throw std::runtime_error("Safety: Axis object NULL.");
     }
-    setAxisEnable((*saxis)->axisId_,0);    
+    setAxisEnable((*saxis)->axisId_,0);
   }
 
   if(printEnableStatus_ && cfgDbgMode_) {
@@ -523,7 +593,32 @@ void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
   }
 }
 
-void ecmcSS1SafetyGroup::addAxis(int axisId, double veloStandstillLimit,int standStillTimeMs,double veloMaxLimit) {
+void ecmcSS1SafetyGroup::addAxis(int axisId,
+                                 double veloStandstillLimit,
+                                 int standStillTimeMs) {
+
+  if(!getAxisValid(axisId)) {  
+    throw std::out_of_range("Safety: Invalid axis id");
+  }
+  
+  axes_.push_back(new safetyAxis(axisId, veloStandstillLimit, 
+                                 standStillTimeMs));
+  axesCounter_++;
+  
+  if(cfgDbgMode_) {
+    printf("Safety %s: Added axis %d to safety group.\n"
+           "         velo stand still limit = %lf,\n"
+           "         standstill filter time = %d\n"
+    ,sName_,axisId,veloStandstillLimit,standStillTimeMs);
+  }
+
+  return;
+}
+
+void ecmcSS1SafetyGroup::addAxis(int axisId,
+                                 double veloStandstillLimit,
+                                 int standStillTimeMs,
+                                 double veloMaxLimit) {
 
   if(!getAxisValid(axisId)) {  
     throw std::out_of_range("Safety: Invalid axis id");
