@@ -25,21 +25,25 @@ typedef struct {
   bool               error              : 1;
   bool               rampDownCmdActive  : 1;
   bool               axesAtStandstill   : 1;
-  int                dummy              : 29;
+  bool               limitVeloCmdActive : 1;
+  int                dummy              : 28;
 } ecmcSafetyStatusWd;
 
 class safetyAxis {
   public:
   safetyAxis(int axisId,
-             double veloLimit,
-             int standStillTimeMs) {
-    veloLimit_        = veloLimit;
-    axisId_           = axisId;    
-    standStillTimeMs_ = standStillTimeMs;
-    printEnableStat_  = 1;
+             double velostandstillLimit,             
+             int standStillTimeMs,
+             double veloMaxLimit) {
+    veloStandstillLimit_ = velostandstillLimit;
+    axisId_              = axisId;    
+    standStillTimeMs_    = standStillTimeMs;
+    veloMaxLimit_        = veloMaxLimit;
+    printEnableStat_     = 1;
   }
 
-  double  veloLimit_;
+  double  veloStandstillLimit_;
+  double  veloMaxLimit_;  // disable with -1
   int     axisId_;
   int     standStillTimeMs_;
   int     printEnableStat_;
@@ -56,6 +60,7 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   ecmcSS1SafetyGroup(const char *name,
                   const char *ec_rampdown_cmd,
                   const char *ec_standstill_status,
+                  const char *ec_limit_velo,
                   int time_delay_ms,
                   const char *cfg_string,
                   char* portName);
@@ -84,12 +89,17 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   void                  parseConfigStr(const char *configStr);
   void                  initAsyn();
   void                  refreshAsyn();
+  void                  addMaxVeloLimit(const char *ec_rampdown_cmd);
+  void                  exeRampDown();
+  void                  exeLimitVelo();
   double                ecmcSampleRateHz_;
   int                   dataSourcesLinked_;  // To avoid link several times
   int                   objectId_;           // Unique object id
   int                   cycleCounter_;
   int                   rampDownCmd_;
   int                   rampDownCmdOld_;
+  int                   limitVeloCmdOld_;
+  int                   limitVeloCmd_;
 
   // Config options
   int                   cfgDbgMode_;         // Config: allow dbg printouts
@@ -107,6 +117,8 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   char*                 sEcAxesStandStillStatOrg_;
   char*                 sEcRampDownCmdNameStrip_;
   char*                 sEcAxesStandStillStatStrip_;
+  char*                 sEcReduceVeloOrg_;
+  char*                 sEcReduceVeloStrip_;
   char*                 sConfig_;
   
   int                   delayMs_;
@@ -115,16 +127,21 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   int                   bitRampDown_;
   int                   slaveIdStandStill_;
   int                   bitStandStill_;
+  int                   slaveIdLimitVelo_;
+  int                   bitLimitVelo_;
+
   int                   axesAreStandstill_;
   int                   axesAreStandstillOld_;
   int                   printEnableStatus_;
 
   char                  aliasRampDown_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
-  
+  char                  aliasLimitVelo_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+
   ecmcEc               *ecMaster_;
   ecmcEcEntry          *ecEntryRampDown_;
   ecmcEcEntry          *ecEntryStandstill_;
+  ecmcEcEntry          *ecEntryLimitVelo_;
   
   static std::string    to_string(int value);
 };
