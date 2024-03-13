@@ -86,9 +86,6 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   void                  validate();
   void                  addAxis(int axisId,
                                 double veloLimit,
-                                int standStillTimeMs);
-  void                  addAxis(int axisId,
-                                double veloLimit,
                                 int standStillTimeMs,
                                 double veloMaxLimit);
   void                  execute();
