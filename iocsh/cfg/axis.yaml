@@ -50,7 +50,7 @@ drive:
     - 14                                             # Error 2 (if no drive error bit then leave empty)
 
 encoder:
-  numerator: 720                                      # Scaling numerator example 360 deg/rev
+  numerator: 720                                      # 2mm Scaling numerator example 360 deg/rev
   denominator: 8192                                   # Scaling denominator example 4096 ticks per 360 degree
   # type: 0                                           # Type: 0=Incremental, 1=Absolute
   bits: 16                                            # Total bit count of encoder raw data
@@ -100,6 +100,10 @@ controller:
   Kp: 1                                              # Kp proportinal gain
   Ki: 0.02                                          # Ki integral gain
   Kd: 0                                             # Kd derivative gain
+  limits:
+    minIntegral: -10000
+    maxIntegral: 10000
+
   # Kff: 1                                            # Feed forward gain
   # deadband:
   #   tol: 0.01                                       # Stop control if within this distance from target for the below time
