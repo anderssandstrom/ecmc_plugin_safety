@@ -12,7 +12,7 @@
 ##
 
 #epicsEnvSet(IOC,c6025a)
-require ecmccfg safety3,"ECMC_VER=safety3,ENG_MODE=1,MASTER_ID=1"
+require ecmccfg sandst_a,"ECMC_VER=safety3,ENG_MODE=1,MASTER_ID=1"
 
 ##############################################################################
 ## Load components lib

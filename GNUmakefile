@@ -16,8 +16,7 @@ OPT_CXXFLAGS_YES = -O3
 
 # dependencies
 ECmasterECMC_VERSION = v1.1.0
-# ecmc_VERSION = 9.2.0
-ecmc_VERSION = safety3
+ecmc_VERSION = 9.4.0
 
 ################################################################################
 # THIS RELATES TO THE EtherCAT MASTER LIBRARY
