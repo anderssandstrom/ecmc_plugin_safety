@@ -27,7 +27,7 @@
 #-   <name>                     : Name of group
 #-   <ec_rampdown_cmd>          : Ethercat entry input for rampdown cmd
 #-   <ec_standstill_status>     : Ethercat entry output for group standstill status
-#-   <ec_max_velo_cmd>          : Ethercat entry input for activation of maximum velo limitation (set to "empty" to disable)
+#-   <ec_red_velo_cmd>          : Ethercat entry input for activation of maximum velo limitation (set to "empty" to disable)
 #-   <time_delay_ms>            : Time delay of STO [ms]
 
 ecmcAddSS1SafetyGroup("${NAME}","${EC_RAMP_DOWN_CMD}","${EC_AXES_REST_STAT}","${EC_AXES_LIM_VELO_CMD=empty}",${DELAY_MS=0})
