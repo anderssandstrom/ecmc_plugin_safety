@@ -18,24 +18,41 @@
     <rect>
      <x>55</x>
      <y>40</y>
-     <width>41</width>
-     <height>151</height>
+     <width>40</width>
+     <height>70</height>
     </rect>
    </property>
    <property name="channel" stdset="0">
     <string notr="true">$(IOC):m$(M_ID=0)s$(BI_S_ID)-One</string>
    </property>
    <property name="endBit">
-    <number>1</number>
+    <number>0</number>
+   </property>
+   <property name="foreground" stdset="0">
+    <color>
+     <red>78</red>
+     <green>154</green>
+     <blue>6</blue>
+    </color>
+   </property>
+   <property name="background" stdset="0">
+    <color>
+     <red>255</red>
+     <green>0</green>
+     <blue>0</blue>
+    </color>
+   </property>
+   <property name="fontScaleMode" stdset="0">
+    <enum>EPushButton::None</enum>
    </property>
   </widget>
   <widget class="caByte" name="cabyte">
    <property name="geometry">
     <rect>
      <x>55</x>
-     <y>205</y>
-     <width>41</width>
-     <height>71</height>
+     <y>200</y>
+     <width>40</width>
+     <height>70</height>
     </rect>
    </property>
    <property name="channel" stdset="0">
@@ -44,12 +61,19 @@
    <property name="endBit">
     <number>0</number>
    </property>
+   <property name="foreground" stdset="0">
+    <color>
+     <red>78</red>
+     <green>154</green>
+     <blue>6</blue>
+    </color>
+   </property>
   </widget>
   <widget class="caLabel" name="calabel">
    <property name="geometry">
     <rect>
      <x>125</x>
-     <y>70</y>
+     <y>65</y>
      <width>171</width>
      <height>28</height>
     </rect>
@@ -117,6 +141,42 @@
    </property>
    <property name="text">
     <string>Simulation of motion safety box</string>
+   </property>
+  </widget>
+  <widget class="caByteController" name="cabytecontroller_2">
+   <property name="geometry">
+    <rect>
+     <x>55</x>
+     <y>120</y>
+     <width>40</width>
+     <height>70</height>
+    </rect>
+   </property>
+   <property name="channel" stdset="0">
+    <string notr="true">$(IOC):m$(M_ID=0)s$(BI_S_ID)-One</string>
+   </property>
+   <property name="startBit">
+    <number>1</number>
+   </property>
+   <property name="endBit">
+    <number>1</number>
+   </property>
+   <property name="foreground" stdset="0">
+    <color>
+     <red>78</red>
+     <green>154</green>
+     <blue>6</blue>
+    </color>
+   </property>
+   <property name="background" stdset="0">
+    <color>
+     <red>255</red>
+     <green>0</green>
+     <blue>0</blue>
+    </color>
+   </property>
+   <property name="fontScaleMode" stdset="0">
+    <enum>EPushButton::None</enum>
    </property>
   </widget>
  </widget>
