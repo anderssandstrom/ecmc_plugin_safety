@@ -11,8 +11,7 @@
 ##       camon c6025a:SS1-first-Err c6025a:SS1-first-RmpDwnCmdAct c6025a:SS1-first-AxsStndStllAct
 ##
 
-#epicsEnvSet(IOC,c6025a)
-require ecmccfg "ENG_MODE=1,MASTER_ID=1"
+require ecmccfg "ENG_MODE=1,MASTER_ID=0"
 
 ##############################################################################
 ## Load components lib
