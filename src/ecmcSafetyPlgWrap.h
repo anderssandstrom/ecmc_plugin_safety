@@ -25,11 +25,11 @@ int setCfgString(const char* cfgString);
  *  \param[in] name      Name of safety group.\n
  *  \param[in] ec_rampdown_cmd Name of ethercat entry for ramp down command\n
  *  \param[in] ec_standstill_status Name of ethercat entry all axis standstill status\n
- *  \param[in] time_delay_ms Timedelay between ec_rampdown_cmd going high untill STO is triggered by safety relay.\n
+ *  \param[in] time_delay_ms Timedelay between ec_ramp-down_cmd going high until STO is triggered by safety relay.\n
  *
  *  \return 0 if success or otherwise an error code.\n
  */
-//int createSafetyGroup(name,ec_rampdown_cmd,ec_standstill_status, time_delay_ms);
+//int createSafetyGroup(name,ec_ramp-down_cmd,ec_standstill_status, time_delay_ms);
 
 /** \brief Deletes all created objects\n
  *
@@ -41,8 +41,8 @@ void deleteAllSafetyGroups();
  *
  *  This tells the safety lib to connect to ecmc to find it's data sources.\n
  *  This function should be called just before entering realtime since then all\n
- *  data sources in ecmc will be definded (plc sources are compiled just before runtime\n
- *  so are only fist accesible now).\n
+ *  data sources in ecmc will be defined (plc sources are compiled just before runtime\n
+ *  so are only fist accessible now).\n
  *  \return 0 if success or otherwise an error code.\n
  */
 int  validate();
