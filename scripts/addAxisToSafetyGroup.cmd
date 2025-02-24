@@ -18,7 +18,7 @@
 #-   NAME               :   Name of safety group
 #-   AX_ID              :   Axis ID
 #-   VELO_REST_LIM      :   Velocity at rest limit [unit same as EGU of axis]
-#-   VELO_MAX_LIM       :   Velocity maximum limit, -1 to disable [unit same as EGU of axis]
+#-   VELO_MAX_LIM       :   Velocity maximum limit when EC_RED_VEL_CMD, set to -1 to disable [unit same as EGU of axis]
 #-
 #################################################################################
 
@@ -26,7 +26,7 @@
 #-           <name>                     : Name of safety group to add axis to.
 #-           <Axis id>                  : Axis index to add (ecmc axis index).
 #-           <velo_rest_limit>          : Axis at rest velo limit [unit of axis].
-#-           <velo_max_limit>           : Axis max velo limit [unit of axis].
+#-           <velo_max_limit>           : Velocity maximum limit when EC_RED_VEL_CMD, set to -1 to disable [unit same as EGU of axis]
 #-           <filter_time>              : NOT USED (for future implemenation). Time for axis to be below velo limit [ms].
 
 ecmcAddAxisToSafetyGroup("${NAME}",${AX_ID},${VELO_REST_LIM=0},0,${VELO_MAX_LIM=0.0})
