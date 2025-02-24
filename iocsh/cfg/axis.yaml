@@ -68,7 +68,6 @@ input:
     forward: ec0.s$(DRV_SID).driveStatus01.12         # Ethercat entry for low limit switch input
     backward: ec0.s$(DRV_SID).driveStatus01.11        # Ethercat entry for high limit switch input
   home: 'ec0.s$(DRV_SID).ONE.0'                       # Ethercat entry for home switch
-  interlock: 'ec0.s$(DRV_SID).ONE.0'                  # Ethercat entry for interlock switch input
 
 softlimits:
   enable: true                                       # Enable soft limits
