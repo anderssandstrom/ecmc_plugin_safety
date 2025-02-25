@@ -162,8 +162,9 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   ecmcEcEntry          *ecEntryRampDown_;
   ecmcEcEntry          *ecEntryStandstill_;
   ecmcEcEntry          *ecEntryLimitVelo_;
-  
+  bool                  oldStop_;
   static std::string    to_string(int value);
+
 };
 
 #endif  /* ECMC_SAFETY_GROUP_PLG_H_ */
