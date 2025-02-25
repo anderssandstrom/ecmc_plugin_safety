@@ -1,0 +1,11 @@
+record(stringin,"$(P)SS1-PnlTyp") {
+    field(DESC, "Panel name")
+    field(VAL,  "ecmc_plugin_safety_main.ui")
+}
+
+record(bi,"${P}SS1-Loaded"){
+  field(DESC, "Plugin loaded")
+  field(VAL,   1)
+  field(ONAM, "1")
+  field(ZNAM, "0")
+}

@@ -63,3 +63,13 @@ record(bi,"${P}SS1-${NAME}-RedVeloCmdAct"){
   field(ZSV,  "NO_ALARM")
   field(OSV,  "NO_ALARM")
 }
+
+record(stringin,"$(P)SS1-Grp${ID=0}-Nam") {
+    field(DESC, "Name of Grp ${ID=0}")
+    field(VAL,  "${NAME}")
+}
+
+record(ai,"$(P)SS1-GrpCnt") {
+    field(DESC, "Group Count")
+    field(VAL,  "$(COUNT=0)")
+}
