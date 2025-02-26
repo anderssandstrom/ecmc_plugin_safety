@@ -1,0 +1,13 @@
+#- Will be a sub record to the axis object, example:
+#- AXIS_PREFIX=c6015a-02:M1
+record(stringin,"$(AXIS_PREFIX)-SS1-GrpNam") {
+    field(DESC, "Name of Saftey Grp ")
+    field(VAL,  "${NAME}")
+}
+
+record(bi,"${AXIS_PREFIX}-SS1-EnaAct"){
+  field(DESC, "Safety PLG active for this axis")
+  field(VAL,   1)
+  field(ONAM, "1")
+  field(ZNAM, "0")
+}
