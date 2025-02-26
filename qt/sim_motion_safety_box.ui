@@ -111,7 +111,7 @@
     </rect>
    </property>
    <property name="text">
-    <string>Axis at rest status</string>
+    <string>Axes at rest status</string>
    </property>
    <property name="alignment">
     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>

@@ -115,13 +115,13 @@
     <property name="geometry">
      <rect>
       <x>10</x>
-      <y>90</y>
+      <y>85</y>
       <width>251</width>
       <height>26</height>
      </rect>
     </property>
     <property name="text">
-     <string>Axis at rest:</string>
+     <string>Axes at rest:</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
