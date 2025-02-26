@@ -64,6 +64,14 @@ record(bi,"${P}SS1-${NAME}-RedVeloCmdAct"){
   field(OSV,  "NO_ALARM")
 }
 
+record(ai,"$(P)SS1-${NAME}-Dly") {
+    field(DESC, "Power off delay [ms]")
+    field(EGU,  "ms")
+    field(VAL,  "$(DELAY=0)")
+    field(PREC, "0")
+}
+
+
 record(stringin,"$(P)SS1-Grp${ID=0}-Nam") {
     field(DESC, "Name of Grp ${ID=0}")
     field(VAL,  "${NAME}")

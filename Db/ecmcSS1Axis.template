@@ -11,3 +11,15 @@ record(bi,"${AXIS_PREFIX}-SS1-EnaAct"){
   field(ONAM, "1")
   field(ZNAM, "0")
 }
+
+record(ai,"${AXIS_PREFIX}-SS1-VelMaxLim"){
+  field(DESC, "Velocity max limit (not safety...)")
+  field(VAL,  ${VEL_MAX_LIM=-1})
+  field(PREC, 3)
+}
+
+record(ai,"${AXIS_PREFIX}-SS1-VelRestLim"){
+  field(DESC, "Velocity rest limit (not safety...)")
+  field(VAL,  ${VEL_REST_LIM=-1})
+  field(PREC, 3)
+}

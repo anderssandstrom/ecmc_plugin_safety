@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>311</width>
-    <height>227</height>
+    <height>269</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -19,7 +19,7 @@
      <x>5</x>
      <y>35</y>
      <width>296</width>
-     <height>121</height>
+     <height>151</height>
     </rect>
    </property>
    <property name="title">
@@ -28,14 +28,14 @@
    <widget class="caLabel" name="calabel_6">
     <property name="geometry">
      <rect>
-      <x>45</x>
+      <x>10</x>
       <y>60</y>
       <width>206</width>
       <height>28</height>
      </rect>
     </property>
     <property name="text">
-     <string>Reduced velo cmd active</string>
+     <string>Reduced velo cmd active:</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
@@ -44,7 +44,7 @@
    <widget class="caLed" name="caled_2">
     <property name="geometry">
      <rect>
-      <x>10</x>
+      <x>245</x>
       <y>30</y>
       <width>30</width>
       <height>30</height>
@@ -71,7 +71,7 @@
    <widget class="caLed" name="caled_3">
     <property name="geometry">
      <rect>
-      <x>10</x>
+      <x>245</x>
       <y>60</y>
       <width>30</width>
       <height>30</height>
@@ -98,14 +98,14 @@
    <widget class="caLabel" name="calabel_5">
     <property name="geometry">
      <rect>
-      <x>45</x>
+      <x>10</x>
       <y>30</y>
       <width>246</width>
       <height>28</height>
      </rect>
     </property>
     <property name="text">
-     <string>Rampdown cmd active (E-STOP)</string>
+     <string>E-Stop (rampdown cmd active):</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
@@ -114,14 +114,14 @@
    <widget class="caLabel" name="calabel_4">
     <property name="geometry">
      <rect>
-      <x>45</x>
+      <x>10</x>
       <y>90</y>
       <width>251</width>
       <height>26</height>
      </rect>
     </property>
     <property name="text">
-     <string>Axis at rest</string>
+     <string>Axis at rest:</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
@@ -130,7 +130,7 @@
    <widget class="caLed" name="caled">
     <property name="geometry">
      <rect>
-      <x>10</x>
+      <x>245</x>
       <y>88</y>
       <width>30</width>
       <height>30</height>
@@ -154,6 +154,50 @@
      </color>
     </property>
    </widget>
+   <widget class="caLineEdit" name="calineedit_47">
+    <property name="geometry">
+     <rect>
+      <x>225</x>
+      <y>120</y>
+      <width>61</width>
+      <height>16</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string/>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+    </property>
+    <property name="channel" stdset="0">
+     <string notr="true">$(IOC):SS1-$(SAFETY_GRP)-Dly</string>
+    </property>
+    <property name="colorMode">
+     <enum>caLineEdit::Default</enum>
+    </property>
+    <property name="alarmHandling">
+     <enum>caLineEdit::onBackground</enum>
+    </property>
+    <property name="precisionMode">
+     <enum>caLineEdit::Channel</enum>
+    </property>
+   </widget>
+   <widget class="caLabel" name="calabel_7">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>115</y>
+      <width>206</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Power off delay [ms]:</string>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+    </property>
+   </widget>
   </widget>
   <widget class="caLabel" name="calabel">
    <property name="geometry">
@@ -175,7 +219,7 @@
    <property name="geometry">
     <rect>
      <x>10</x>
-     <y>160</y>
+     <y>195</y>
      <width>291</width>
      <height>61</height>
     </rect>
@@ -210,6 +254,11 @@ dedicated safety system.</string>
    <class>caLed</class>
    <extends>QWidget</extends>
    <header>caLed</header>
+  </customwidget>
+  <customwidget>
+   <class>caLineEdit</class>
+   <extends>QLineEdit</extends>
+   <header>caLineEdit</header>
   </customwidget>
   <customwidget>
    <class>caMultiLineString</class>
