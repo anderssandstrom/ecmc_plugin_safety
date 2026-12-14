@@ -73,7 +73,6 @@ ecmcSS1SafetyGroup::ecmcSS1SafetyGroup(const char *name,
   axesCounter_              = 0;
   ecmcSampleRateHz_         = getEcmcSampleRate();
   dataSourcesLinked_        = 0;
-  ecMaster_                 = NULL;
   ecEntryRampDown_          = NULL;
   ecEntryStandstill_        = NULL;
   ecEntryLimitVelo_         = NULL;
@@ -273,63 +272,54 @@ void ecmcSS1SafetyGroup::validateAxes() {
   }
 }
 
+namespace {
+// Bind the registered live data buffer once, before entering realtime.
+ecmcDataItemInfo* bindBit(int master, int slave, const char* alias,
+                          int bit, bool output) {
+  char path[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
+  int n = snprintf(path, sizeof(path), "ec%d.s%d.%s", master, slave, alias);
+  if(n < 0 || static_cast<size_t>(n) >= sizeof(path))
+    throw std::runtime_error("Safety: I/O path too long");
+  auto* item = static_cast<ecmcDataItem*>(getEcmcDataItem(path));
+  auto* info = item ? item->getDataItemInfo() : nullptr;
+  if(!info || !info->data || !info->dataPointerValid ||
+     !info->dataElementSize || info->dataSize != info->dataElementSize ||
+     info->dataElementSize > sizeof(uint64_t) ||
+     bit < 0 || static_cast<size_t>(bit) >= info->dataBitCount ||
+     static_cast<size_t>(bit / 8) >= info->dataSize ||
+     !getEcDataTypeIsInt(info->dataType) ||
+     (output && !item->getAllowWriteToEcmc()))
+    throw std::runtime_error(std::string("Safety: Invalid bit I/O: ") + path);
+  return info;
+}
+
+// ECMC's supported Linux x86 and ARM targets use little-endian native buffers.
+// Access only the addressed byte, preserving all neighbouring bits.
+inline int readBoundBit(const ecmcDataItemInfo* info, int bit, uint64_t* value) {
+  if(!info || !info->data || !info->dataPointerValid) return 1;
+  *value = (info->data[bit / 8] >> (bit % 8)) & 1u;
+  return 0;
+}
+inline int writeBoundBit(ecmcDataItemInfo* info, int bit, bool value) {
+  if(!info || !info->data || !info->dataPointerValid) return 1;
+  auto& byte = info->data[bit / 8];
+  const uint8_t mask = static_cast<uint8_t>(1u << (bit % 8));
+  byte = value ? static_cast<uint8_t>(byte | mask)
+               : static_cast<uint8_t>(byte & ~mask);
+  return 0;
+}
+}
+
 void ecmcSS1SafetyGroup::connectToDataSources() {
-  
-  ecMaster_ = (ecmcEc*)getEcMaster();
-
-  if(!ecMaster_) {
-    throw std::runtime_error( "Safety: EtherCAT master object NULL.");
-  }
-
-  // rampdown
-  ecmcEcSlave *slave = ecMaster_->findSlave(slaveIdRampDown_);
-  if(!slave) {
-    throw std::runtime_error( "Safety: EtherCAT slave for rampdown I/O NULL.");
-  }
-
-  ecEntryRampDown_ = slave->findEntry(aliasRampDown_);
-  if(!ecEntryRampDown_) {
-    throw std::runtime_error( "Safety: EtherCAT entry for rampdown I/O NULL.");
-  }
-
-  if(bitRampDown_ >= ecEntryRampDown_->getBits()) {
-    throw std::runtime_error( "Safety: Bit out of range for rampdown ethercat entry.");
-  }
-
-  // standstill
-  slave = ecMaster_->findSlave(slaveIdStandStill_);
-  if(!slave) {
-    throw std::runtime_error( "Safety: EtherCAT slave for standstill I/O NULL.");
-  }
-
-  ecEntryStandstill_ = slave->findEntry(aliasStandStill_);
-  if(!ecEntryStandstill_) {
-    throw std::runtime_error( "Safety: EtherCAT entry for standstill I/O NULL.");
-  };
-
-  if(bitStandStill_ >= ecEntryStandstill_->getBits()) {
-    throw std::runtime_error( "Safety: Bit out of range for standstill ethercat entry.");
-  }
-
-  // Limit velo
-  if( limitMaxVeloEnable_ ) {
-    slave = ecMaster_->findSlave(slaveIdLimitVelo_);
-    if(!slave) {
-      throw std::runtime_error( "Safety: EtherCAT slave limit velo I/O NULL.");
-    }
-  
-    ecEntryLimitVelo_ = slave->findEntry(aliasLimitVelo_);
-    if(!ecEntryLimitVelo_) {
-      throw std::runtime_error( "Safety: EtherCAT entry for limit velo I/O NULL.");
-    };
-
-    if(bitLimitVelo_ >= ecEntryLimitVelo_->getBits()) {
-      throw std::runtime_error( "Safety: Bit out of range for limit velo ethercat entry.");
-    }
+  ecEntryRampDown_ = bindBit(masterId_, slaveIdRampDown_, aliasRampDown_,
+                            bitRampDown_, false);
+  ecEntryStandstill_ = bindBit(masterId_, slaveIdStandStill_, aliasStandStill_,
+                              bitStandStill_, true);
+  if(limitMaxVeloEnable_) {
+    ecEntryLimitVelo_ = bindBit(masterId_, slaveIdLimitVelo_, aliasLimitVelo_,
+                               bitLimitVelo_, false);
   }
   dataSourcesLinked_ = 1;
-
-  return;
 }
 
 void ecmcSS1SafetyGroup::refreshAsyn() { 
@@ -373,7 +363,7 @@ std::string ecmcSS1SafetyGroup::to_string(int value) {
 void ecmcSS1SafetyGroup::exeRampDown() {
   uint64_t data = 0;
   // Read ramp down command from safety plc
-  if(ecEntryRampDown_->readBit(bitRampDown_,
+  if(readBoundBit(ecEntryRampDown_, bitRampDown_,
                                &data)) {
     // Disable all axes
     setAxesDisable();           // disable
@@ -428,7 +418,7 @@ void ecmcSS1SafetyGroup::exeLimitVelo() {
 
     uint64_t data = 0;
   // Read ramp down command from safety plc
-  if(ecEntryLimitVelo_->readBit(bitLimitVelo_,
+  if(readBoundBit(ecEntryLimitVelo_, bitLimitVelo_,
                                &data)) {
     // Disable all axes
     setAxesDisable();           // disable
@@ -490,7 +480,7 @@ void ecmcSS1SafetyGroup::setAxesStandstillStatus(int standstill) {
   }
   
   // Only write axis standstill bit if all axes are disabled
-  if(ecEntryStandstill_->writeBit(bitStandStill_,
+  if(writeBoundBit(ecEntryStandstill_, bitStandStill_,
                                  ((standstill > 0) && axesDisabled_) )) {
     throw std::out_of_range("Safety: Read rampdown cmd failed");
   }
@@ -508,13 +498,13 @@ bool ecmcSS1SafetyGroup::checkAxesStandstill() {
 
 // Check axes disabled
 bool ecmcSS1SafetyGroup::checkAxesDisabled() {
-  bool enabledsum = 1;
-  int enabled     = 0;
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {    
-    getAxisEnabled((*saxis)->axisId_,&enabled);
-    enabledsum = enabledsum && enabled;
+  bool allDisabled = true;
+  for(auto* axis : axes_) {
+    int enabled = 1;
+    if(getAxisEnabled(axis->axisId_, &enabled) || enabled)
+      allDisabled = false;
   }
-  return !enabledsum;
+  return allDisabled;
 }
 
 // Check max velo violation
@@ -583,7 +573,8 @@ bool ecmcSS1SafetyGroup::checkAxisStandstill(safetyAxis* axis) {
 bool ecmcSS1SafetyGroup::checkAxesStandstillAndDisableIfNeeded() {
   bool standstill = 1;
   for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    standstill = standstill && checkAxisStandstillAndDisableIfNeeded((*saxis));
+    const bool axisStandstill = checkAxisStandstillAndDisableIfNeeded((*saxis));
+    standstill = standstill && axisStandstill;
   }
   return standstill;
 }

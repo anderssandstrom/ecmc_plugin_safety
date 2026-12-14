@@ -18,7 +18,7 @@
 #include "ecmcSafetyPlgDefs.h"
 #include <string>
 #include "ecmcAxisBase.h"
-#include "ecmcEc.h"
+#include "ecmcDefinitions.h"
 #include <vector>
 
 typedef struct {
@@ -158,10 +158,9 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   char                  aliasLimitVelo_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
 
-  ecmcEc               *ecMaster_;
-  ecmcEcEntry          *ecEntryRampDown_;
-  ecmcEcEntry          *ecEntryStandstill_;
-  ecmcEcEntry          *ecEntryLimitVelo_;
+  ecmcDataItemInfo          *ecEntryRampDown_;
+  ecmcDataItemInfo          *ecEntryStandstill_;
+  ecmcDataItemInfo          *ecEntryLimitVelo_;
   bool                  oldStop_;
   static std::string    to_string(int value);
 
