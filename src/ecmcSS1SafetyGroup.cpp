@@ -520,7 +520,7 @@ void ecmcSS1SafetyGroup::checkAxesMaxVeloAndDisableIfNeeded() {
       break;
     }
     if(checkAxisMaxVelo((*saxis))) {
-      printf("Safety %s: Axis %d, velo too high, disabling axis.\n", sName_, (*saxis)->axisId_);
+      // Violation details are logged in checkAxisMaxVelo using the exact samples.
       setAxisEnable((*saxis)->axisId_,0);
     }
   }
@@ -550,7 +550,16 @@ bool ecmcSS1SafetyGroup::checkAxisMaxVelo(safetyAxis* axis) {
     return 0;
   }
 
-  return std::abs(traj) >= axis->veloMaxLimit_ || std::abs(enc) >= axis->veloMaxLimit_;
+  const bool violation = std::abs(traj) >= axis->veloMaxLimit_ ||
+                         std::abs(enc) >= axis->veloMaxLimit_;
+  if(violation) {
+    printf("Safety %s: Axis %d, velo too high, disabling axis: "
+           "traj=%.9g enc=%.9g limit=%.9g (trajViolation=%d encViolation=%d)\n",
+           sName_, axis->axisId_, traj, enc, axis->veloMaxLimit_,
+           int(std::abs(traj) >= axis->veloMaxLimit_),
+           int(std::abs(enc) >= axis->veloMaxLimit_));
+  }
+  return violation;
 }
 
 // Check standstill axis
