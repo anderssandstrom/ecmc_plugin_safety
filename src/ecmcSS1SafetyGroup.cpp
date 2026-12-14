@@ -287,7 +287,9 @@ ecmcDataItemInfo* bindBit(int master, int slave, const char* alias,
      info->dataElementSize > sizeof(uint64_t) ||
      bit < 0 || static_cast<size_t>(bit) >= info->dataBitCount ||
      static_cast<size_t>(bit / 8) >= info->dataSize ||
-     !getEcDataTypeIsInt(info->dataType) ||
+     !(getEcDataTypeIsInt(info->dataType) ||
+       info->dataType == ECMC_EC_B1 || info->dataType == ECMC_EC_B2 ||
+       info->dataType == ECMC_EC_B3 || info->dataType == ECMC_EC_B4) ||
      (output && !item->getAllowWriteToEcmc()))
     throw std::runtime_error(std::string("Safety: Invalid bit I/O: ") + path);
   return info;
