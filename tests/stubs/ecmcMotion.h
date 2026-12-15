@@ -1,0 +1,9 @@
+#pragma once
+int getAxisValid(int);
+int getAxisEnabled(int,int*);
+int getAxisTrajVelo(int,double*);
+int getAxisEncVelo(int,double*);
+int setAxisEnable(int,int);
+int setAxisExtMaxVelo(int,double,int);
+int setAxisEmergencyStopInterlock(int,int);
+int setAxisEmergDeceleration(int,double);

@@ -1,0 +1,3 @@
+#pragma once
+#define ECMC_MAX_AXES 128
+#define EC_MAX_OBJECT_PATH_CHAR_LENGTH 256

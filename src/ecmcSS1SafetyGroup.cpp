@@ -88,6 +88,8 @@ ecmcSS1SafetyGroup::ecmcSS1SafetyGroup(const char *name,
   bitRampDown_              = 0;
   slaveIdStandStill_        = 0;
   bitStandStill_            = 0;
+  bitLimitVelo_             = 0;
+  slaveIdLimitVelo_         = 0;
   aliasRampDown_[0]         = 0;  
   aliasStandStill_[0]       = 0;
   aliasLimitVelo_[0]        = 0;

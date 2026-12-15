@@ -1,0 +1,77 @@
+#include "ecmcSS1SafetyGroup.h"
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <iostream>
+#include <map>
+#include <string>
+
+static ecmcAxisBase objects[3];
+#ifndef NO_AXIS_TABLE
+ecmcAxisBase* axes[ECMC_MAX_AXES]={&objects[0],&objects[1],&objects[2]};
+#endif
+static std::array<int,3> stops{}, disables{}, limits{}, active{}, interlocks{};
+static std::array<double,3> maxVel{};
+static int reads=0;
+static uint8_t ramp=0xff, limit=0xff, feedback=0xaa;
+static std::map<std::string,ecmcDataItem> io;
+void* getEcmcDataItem(char* name){auto it=io.find(name);return it==io.end()?nullptr:&it->second;}
+double getEcmcSampleRate(){return 1000;}
+int getAxisValid(int i){return i>=0&&i<3;}
+int getAxisEnabled(int i,int* v){++reads;*v=objects[i].state.statusWord_.enable&&objects[i].state.statusWord_.enabled;return 0;}
+int getAxisTrajVelo(int i,double* v){++reads;*v=objects[i].state.currentVelocitySetpoint;return 0;}
+int getAxisEncVelo(int i,double* v){++reads;*v=objects[i].state.currentVelocityActual;return 0;}
+int setAxisEnable(int i,int v){if(!v)++disables[i];objects[i].state.statusWord_.enable=v;return 0;}
+int setAxisExtMaxVelo(int i,double v,int a){++limits[i];maxVel[i]=v;active[i]=a;return 0;}
+int setAxisEmergencyStopInterlock(int i,int v){++stops[i];interlocks[i]=v;return 0;}
+int setAxisEmergDeceleration(int,double){return 0;}
+static void enable(int i){objects[i].state.statusWord_.enable=true;objects[i].state.statusWord_.enabled=true;}
+int main(){
+ io["ec0.s1.ramp"].info.data=&ramp;
+ io["ec0.s1.limit"].info.data=&limit;
+ io["ec0.s2.feedback"].info.data=&feedback;
+ char port[]="test";
+ ecmcSS1SafetyGroup group("test","ec0.s1.ramp.0","ec0.s2.feedback.0","ec0.s1.limit.0",500,"",port);
+ group.addAxis(0,.01,0,-1);
+ group.addAxis(1,.01,0,1);
+ group.addAxis(2,.01,0,2);
+ group.validate();
+ for(int i=0;i<3;++i)enable(i);
+ group.execute();
+ assert((feedback&1)==0);
+ assert(limits[0]==0 && limits[1]==1 && limits[2]==1);
+ assert(active[1]==0 && active[2]==0);
+ limit&=~1u;
+ for(double sign:{-1.,1.}) for(int source=0;source<2;++source) {
+   for(int i=0;i<3;++i){enable(i);objects[i].state.currentVelocityActual=0;objects[i].state.currentVelocitySetpoint=0;}
+   auto& s=objects[2].state;
+   (source?s.currentVelocityActual:s.currentVelocitySetpoint)=sign*2;
+   group.execute();
+   assert(objects[0].state.statusWord_.enable);
+   assert(objects[1].state.statusWord_.enable);
+   assert(!objects[2].state.statusWord_.enable);
+   assert(active[1]==1&&active[2]==1&&maxVel[1]==.95&&maxVel[2]==1.9);
+   // PLC overwrites enable and limit between cycles.
+   enable(2);active[2]=0;maxVel[2]=99;
+   int d=disables[2],l=limits[2];group.execute();
+   assert(disables[2]>d&&limits[2]==l+1&&active[2]==1&&maxVel[2]==1.9);
+ }
+ for(int i=0;i<3;++i){objects[i].state.currentVelocityActual=0;objects[i].state.currentVelocitySetpoint=0;enable(i);}
+ ramp&=~1u;
+ for(int cycle=0;cycle<5;++cycle){
+   for(int i=0;i<3;++i){enable(i);interlocks[i]=0;}
+   group.execute();
+   for(int i=0;i<3;++i){assert(!objects[i].state.statusWord_.enable);assert(interlocks[i]==1);}
+ }
+ group.execute();
+ assert(feedback==0xab); // neighbouring bits preserved
+ ramp|=1;limit|=1;group.execute();
+ for(int i=0;i<3;++i)assert(interlocks[i]==0);
+ assert(active[1]==0&&active[2]==0);
+#ifdef EXPECT_DIRECT
+ assert(reads==0);
+#else
+ assert(reads>0);
+#endif
+ std::cout<<"PASS: production group, mixed axes, thresholds, cyclic overrides, feedback, release; getter reads="<<reads<<"\n";
+}
