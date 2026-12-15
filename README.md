@@ -22,7 +22,7 @@ Standstill requires both absolute trajectory velocity and encoder velocity to be
 
 When active, ECMC receives an external velocity limit of 95% of the configured maximum. The plugin monitors both trajectory and encoder velocity and commands disable when either absolute value reaches or exceeds the configured maximum. Overspeed diagnostics include the sampled velocities, limit and individual violation flags. This is not a certified safely limited speed function.
 
-**Current implementation limitation:** the overspeed monitoring loop stops at the first axis without a positive maximum-velocity limit. For mixed groups, configure velocity-monitored axes before axes without a limit. This limitation does not affect the standstill loop.
+Velocity-monitored axes are selected during group validation. Axes without a configured maximum are skipped, regardless of their order in the group. All configured axes still participate in standstill and ramp-down.
 
 ## Configuration
 

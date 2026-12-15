@@ -132,6 +132,8 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
 
   int                   axesCounter_;
   std::vector<safetyAxis*>  axes_;
+  // Built during validation, never allocated or changed in the RT loop.
+  std::vector<safetyAxis*>  velocityAxes_;
   
   char*                 sName_;
   char*                 sEcRampDownCmdNameOrg_;

@@ -256,10 +256,13 @@ void ecmcSS1SafetyGroup::validateAxes() {
   }
 
   // Check if max velo enabled in axis
-  int axesMaxVeloEnabled = 0;
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    axesMaxVeloEnabled = (*saxis)->veloMaxLimitEnabled_ || axesMaxVeloEnabled;
+  velocityAxes_.clear();
+  velocityAxes_.reserve(axes_.size());
+  for(auto* axis : axes_) {
+    if(axis->veloMaxLimitEnabled_)
+      velocityAxes_.push_back(axis);
   }
+  const bool axesMaxVeloEnabled = !velocityAxes_.empty();
 
   if(limitMaxVeloEnable_ && !axesMaxVeloEnabled) {
     printf("Safety %s: Error, Limit max velo enabled but no axis configured with max velo\n",sName_);
@@ -515,24 +518,17 @@ void ecmcSS1SafetyGroup::checkAxesMaxVeloAndDisableIfNeeded() {
     return;
   }
 
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    if(!(*saxis)->veloMaxLimitEnabled_) {
-      break;
-    }
-    if(checkAxisMaxVelo((*saxis))) {
-      // Violation details are logged in checkAxisMaxVelo using the exact samples.
-      setAxisEnable((*saxis)->axisId_,0);
-    }
+  for(auto* axis : velocityAxes_) {
+    if(checkAxisMaxVelo(axis))
+      setAxisEnable(axis->axisId_,0);
   }
   return;
 }
 
 // Set max velo in axis object
 void ecmcSS1SafetyGroup::setAxesMaxVelo() {
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    if( (*saxis)->veloMaxLimitEnabled_ ) {
-      setAxisExtMaxVelo((*saxis)->axisId_,0.95*(*saxis)->veloMaxLimit_,limitVeloCmd_);
-    }
+  for(auto* axis : velocityAxes_) {
+    setAxisExtMaxVelo(axis->axisId_,0.95*axis->veloMaxLimit_,limitVeloCmd_);
   }
 }
 
