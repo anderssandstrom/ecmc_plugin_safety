@@ -57,3 +57,10 @@ SCRIPTS += $(BASE_DIR)/startup.cmd
 SCRIPTS += $(BASE_DIR)/scripts/addSS1Group.cmd
 SCRIPTS += $(BASE_DIR)/scripts/addAxisToSafetyGroup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)
+
+# Default direct status binding requires matching ECMC build headers/library.
+# Set SAFETY_DIRECT_STATUS=0 to use only public getters.
+SAFETY_DIRECT_STATUS ?= 1
+ifeq ($(SAFETY_DIRECT_STATUS),1)
+USR_CXXFLAGS += -DECMC_SAFETY_DIRECT_STATUS
+endif

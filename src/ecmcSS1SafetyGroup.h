@@ -18,7 +18,7 @@
 #include "ecmcSafetyPlgDefs.h"
 #include <string>
 #include "ecmcAxisBase.h"
-#include "ecmcEc.h"
+#include "ecmcDefinitions.h"
 #include <vector>
 
 typedef struct {
@@ -53,6 +53,11 @@ class safetyAxis {
     veloMaxLimitEnabled_ = 0;
     printEnableStat_     = 1;
   }
+
+  const ecmcAxisDataStatus* status_ = nullptr;
+  int readEnabled(int* enabled) const;
+  int readTraj(double* value) const;
+  int readEnc(double* value) const;
 
   double  veloStandstillLimit_;
   double  veloMaxLimit_;  // disable with -1
@@ -132,6 +137,8 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
 
   int                   axesCounter_;
   std::vector<safetyAxis*>  axes_;
+  // Built during validation, never allocated or changed in the RT loop.
+  std::vector<safetyAxis*>  velocityAxes_;
   
   char*                 sName_;
   char*                 sEcRampDownCmdNameOrg_;
@@ -158,10 +165,9 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
   char                  aliasStandStill_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
   char                  aliasLimitVelo_[EC_MAX_OBJECT_PATH_CHAR_LENGTH];
 
-  ecmcEc               *ecMaster_;
-  ecmcEcEntry          *ecEntryRampDown_;
-  ecmcEcEntry          *ecEntryStandstill_;
-  ecmcEcEntry          *ecEntryLimitVelo_;
+  ecmcDataItemInfo          *ecEntryRampDown_;
+  ecmcDataItemInfo          *ecEntryStandstill_;
+  ecmcDataItemInfo          *ecEntryLimitVelo_;
   bool                  oldStop_;
   static std::string    to_string(int value);
 
