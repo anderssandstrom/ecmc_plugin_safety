@@ -271,6 +271,20 @@ void ecmcSS1SafetyGroup::validateAxes() {
     throw std::runtime_error( "Safety: Error, empty group not allowed.");
   }
 
+  // Report the actual binding once during validation, never in cyclic RT.
+  size_t directCount = 0;
+  for(const auto* axis : axes_) {
+    if(axis->status_) ++directCount;
+  }
+#ifdef ECMC_SAFETY_DIRECT_STATUS
+  const char* directBuild = "enabled";
+#else
+  const char* directBuild = "disabled";
+#endif
+  printf("Safety %s: Direct status build=%s, direct=%zu/%zu, getters=%zu/%zu\n",
+         sName_, directBuild, directCount, axes_.size(),
+         axes_.size() - directCount, axes_.size());
+
   // Check if max velo enabled in axis
   velocityAxes_.clear();
   velocityAxes_.reserve(axes_.size());
