@@ -54,6 +54,11 @@ class safetyAxis {
     printEnableStat_     = 1;
   }
 
+  const ecmcAxisDataStatus* status_ = nullptr;
+  int readEnabled(int* enabled) const;
+  int readTraj(double* value) const;
+  int readEnc(double* value) const;
+
   double  veloStandstillLimit_;
   double  veloMaxLimit_;  // disable with -1
   int     axisId_;

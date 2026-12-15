@@ -120,3 +120,7 @@ ecmc               safety3   /gfa/.mounts/sls_ioc/modules/ecmc/safety3/R7.0.7/
 ecmccomp           0.1.0     /gfa/.mounts/sls_ioc/modules/ecmccomp/0.1.0/R7.0.7/            
 ecmc_plugin_safety safety3   /gfa/.mounts/sls_ioc/modules/ecmc_plugin_safety/safety3/R7.0.7/
 ```
+
+## Optional direct axis status reads
+
+The default build retains the public motion getters. With `SAFETY_DIRECT_STATUS=1` at build time, the plugin binds read-only axis status pointers during validation using ECMC's internal axis table (when available). If the table or pointer is unavailable, it uses the original getters. Build against the exact target ECMC headers and library: the internal structure is not a stable cross-version ABI. Status is read at the original call sites; disable, interlock and velocity limit setters still execute every required cycle. The enabled predicate is unchanged (`enabled && enable`). This option does not provide safety-rated drive feedback. Both paths require functional regression testing on the target IOC.

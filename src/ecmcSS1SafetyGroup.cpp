@@ -22,6 +22,13 @@
 #include "ecmcAsynPortDriver.h"
 #include "ecmcAsynPortDriverUtils.h"
 #include "ecmcMotion.h"
+#include <cmath>
+#include <cstring>
+#ifdef ECMC_SAFETY_DIRECT_STATUS
+// Optional, version-matched internal interface. Missing axis-table symbol
+// falls back to the public motion getters.
+extern ecmcAxisBase* axes[ECMC_MAX_AXES] __attribute__((weak));
+#endif
 
 #ifdef BASE_VERSION
 #define EPICS_3_13
@@ -246,6 +253,13 @@ void ecmcSS1SafetyGroup::validateAxes() {
     if(!getAxisValid((*saxis)->axisId_)) {
       throw std::runtime_error( "Safety: Ecmc Axis object not valid.");
     }
+    auto* axis = *saxis;
+    axis->status_ = nullptr;
+#ifdef ECMC_SAFETY_DIRECT_STATUS
+    if(axes && axis->axisId_ >= 0 && axis->axisId_ < ECMC_MAX_AXES &&
+       axes[axis->axisId_])
+      axis->status_ = axes[axis->axisId_]->getAxisStatusDataPtr();
+#endif
     axisCounter++;
   }
 
@@ -502,11 +516,37 @@ bool ecmcSS1SafetyGroup::checkAxesStandstill() {
 }
 
 // Check axes disabled
+// Keep sampling at the original call sites: intervening setters may
+// change the live state. Never write directly into ECMC axis status.
+int safetyAxis::readEnabled(int* enabled) const {
+  if(status_) {
+    *enabled = status_->statusWord_.enabled && status_->statusWord_.enable;
+    return 0;
+  }
+  return getAxisEnabled(axisId_, enabled);
+}
+
+int safetyAxis::readTraj(double* value) const {
+  if(status_) {
+    *value = status_->currentVelocitySetpoint;
+    return 0;
+  }
+  return getAxisTrajVelo(axisId_, value);
+}
+
+int safetyAxis::readEnc(double* value) const {
+  if(status_) {
+    *value = status_->currentVelocityActual;
+    return 0;
+  }
+  return getAxisEncVelo(axisId_, value);
+}
+
 bool ecmcSS1SafetyGroup::checkAxesDisabled() {
   bool allDisabled = true;
   for(auto* axis : axes_) {
     int enabled = 1;
-    if(getAxisEnabled(axis->axisId_, &enabled) || enabled)
+    if(axis->readEnabled(&enabled) || enabled)
       allDisabled = false;
   }
   return allDisabled;
@@ -535,13 +575,13 @@ void ecmcSS1SafetyGroup::setAxesMaxVelo() {
 bool ecmcSS1SafetyGroup::checkAxisMaxVelo(safetyAxis* axis) {
   double traj = 1;
 
-  int err = getAxisTrajVelo(axis->axisId_, &traj);
+  int err = axis->readTraj(&traj);
   if(err) {
     return 0;
   }
 
   double enc = 1;
-  err = getAxisEncVelo(axis->axisId_, &enc);
+  err = axis->readEnc(&enc);
   if(err) {
     return 0;
   }
@@ -562,13 +602,13 @@ bool ecmcSS1SafetyGroup::checkAxisMaxVelo(safetyAxis* axis) {
 bool ecmcSS1SafetyGroup::checkAxisStandstill(safetyAxis* axis) {
   double traj = 1;
 
-  int err = getAxisTrajVelo(axis->axisId_, &traj);
+  int err = axis->readTraj(&traj);
   if(err) {
     return 0;
   }
 
   double enc = 1;
-  err = getAxisEncVelo(axis->axisId_, &enc);
+  err = axis->readEnc(&enc);
   if(err) {
     return 0;
   }
@@ -627,7 +667,7 @@ void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
       //Calcualte new deceleration if delay is defined and abs(velo) > 0
       if(delayMs_ > 0) {
         double velo = 0;
-        getAxisTrajVelo((*saxis)->axisId_,&velo);
+        (*saxis)->readTraj(&velo);
         velo = std::abs(velo);        
         if(velo > 0) {          
           double newEmergDec = velo / (ECMC_PLUGIN_RAMP_DOWN_TIME_RATIO * delayMs_ / 1000.0);

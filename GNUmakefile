@@ -57,3 +57,8 @@ SCRIPTS += $(BASE_DIR)/startup.cmd
 SCRIPTS += $(BASE_DIR)/scripts/addSS1Group.cmd
 SCRIPTS += $(BASE_DIR)/scripts/addAxisToSafetyGroup.cmd
 TEMPLATES += $(wildcard $(DB_DIR)/*.template)
+
+# Opt-in internal status binding, only with matching ECMC build headers/library.
+ifeq ($(SAFETY_DIRECT_STATUS),1)
+USR_CXXFLAGS += -DECMC_SAFETY_DIRECT_STATUS
+endif
