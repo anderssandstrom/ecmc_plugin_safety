@@ -64,6 +64,7 @@ class safetyAxis {
   int     axisId_;
   int     standStillTimeMs_;
   int     printEnableStat_;
+  bool    maxVeloViolationLogged_ = false;
   int     veloMaxLimitEnabled_;
 };
 
