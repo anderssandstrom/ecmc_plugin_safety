@@ -10,6 +10,7 @@
 #-###############################################################################
 #-
 #- Arguments
+#- DBG_PRINT : Enable informational/debug printouts (default 0).
 #-
 #################################################################################
 
@@ -22,7 +23,7 @@
 
 #- Load plugin: Safety
 epicsEnvSet(ECMC_PLUGIN_FILNAME,"$(ecmc_plugin_safety_DIR)/lib/${EPICS_HOST_ARCH=linux-x86_64}/libecmc_plugin_safety.so")
-epicsEnvSet(ECMC_PLUGIN_CONFIG,"DBG_PRINT=1;")
+epicsEnvSet(ECMC_PLUGIN_CONFIG,"DBG_PRINT=${DBG_PRINT=0};")
 ecmcConfigOrDie "Cfg.LoadSafetyPlugin(${ECMC_PLUGIN_FILNAME},${ECMC_PLUGIN_CONFIG=""})"
 
 #- Load SS1 group records
