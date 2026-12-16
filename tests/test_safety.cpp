@@ -5,6 +5,8 @@
 #include <iostream>
 #include <map>
 #include <string>
+#include <cstdio>
+#include <unistd.h>
 
 static ecmcAxisBase objects[3];
 #ifndef NO_AXIS_TABLE
@@ -56,6 +58,47 @@ int main(){
    int d=disables[2],l=limits[2];group.execute();
    assert(disables[2]>d&&limits[2]==l+1&&active[2]==1&&maxVel[2]==1.9);
  }
+ // Verify diagnostic transitions independently of the cyclic disable action.
+ for(int i=0;i<3;++i){objects[i].state.currentVelocityActual=0;objects[i].state.currentVelocitySetpoint=0;}
+ group.execute();
+ fflush(stdout);
+ FILE* log=tmpfile();
+ assert(log);
+ int saved=dup(STDOUT_FILENO);
+ assert(saved>=0);
+ int rc=dup2(fileno(log),STDOUT_FILENO);
+ assert(rc>=0);
+ for(int episode=0;episode<2;++episode){
+   objects[2].state.statusWord_.enable=false;
+   objects[2].state.currentVelocityActual=3;
+   for(int cycle=0;cycle<10;++cycle){
+     int d=disables[2];
+     group.execute();
+     assert(disables[2]>d && !objects[2].state.statusWord_.enable);
+   }
+   enable(2);
+   group.execute();
+   assert(!objects[2].state.statusWord_.enable);
+   group.execute();
+   objects[2].state.currentVelocityActual=0;
+   group.execute();
+ }
+ fflush(stdout);
+ rc=dup2(saved,STDOUT_FILENO);
+ assert(rc>=0);
+ close(saved);
+ rewind(log);
+ std::string output;
+ char line[512];
+ while(fgets(line,sizeof(line),log)) output+=line;
+ fclose(log);
+ auto count=[&](const std::string& needle){
+   int n=0;
+   for(size_t pos=0;(pos=output.find(needle,pos))!=std::string::npos;pos+=needle.size()) ++n;
+   return n;
+ };
+ assert(count("Axis 2, velo too high")==4);
+ assert(count("Axis 2, velocity violation cleared")==2);
  for(int i=0;i<3;++i){objects[i].state.currentVelocityActual=0;objects[i].state.currentVelocitySetpoint=0;enable(i);}
  ramp&=~1u;
  for(int cycle=0;cycle<5;++cycle){
