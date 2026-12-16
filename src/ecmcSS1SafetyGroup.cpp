@@ -506,10 +506,12 @@ void ecmcSS1SafetyGroup::resetPrintoutStatus() {
 void ecmcSS1SafetyGroup::setAxesStandstillStatus(int standstill) {
 
   if(axesAreStandstillOld_ != standstill) {
-    if(standstill) {
-      printf("Safety %s: Axes are not moving\n",sName_);
-    } else {
-      printf("Safety %s: Axes are moving\n",sName_);
+    if(cfgDbgMode_) {
+      if(standstill) {
+        printf("Safety %s: Axes are not moving\n",sName_);
+      } else {
+        printf("Safety %s: Axes are moving\n",sName_);
+      }
     }
 
     // Update asyn status wd
@@ -699,7 +701,9 @@ void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
         if(velo > 0) {          
           double newEmergDec = velo / (ECMC_PLUGIN_RAMP_DOWN_TIME_RATIO * delayMs_ / 1000.0);
           setAxisEmergDeceleration((*saxis)->axisId_,newEmergDec);
-          printf("Safety %s: Set new emergency deceleration %lf \n",sName_,newEmergDec);
+          if(cfgDbgMode_) {
+            printf("Safety %s: Set new emergency deceleration %lf \n",sName_,newEmergDec);
+          }
         }
       }
     } 
