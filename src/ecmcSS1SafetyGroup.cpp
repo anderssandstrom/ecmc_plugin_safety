@@ -607,7 +607,12 @@ bool ecmcSS1SafetyGroup::checkAxisMaxVelo(safetyAxis* axis) {
 
   const bool violation = std::abs(traj) >= axis->veloMaxLimit_ ||
                          std::abs(enc) >= axis->veloMaxLimit_;
-  if(violation && !axis->maxVeloViolationLogged_) {
+  int enabled = 0;
+  // Only inspect enable state for logging during an existing violation.
+  // The disable decision remains independent of this diagnostic read.
+  const bool reenabled = violation && axis->maxVeloViolationLogged_ &&
+                         !axis->readEnabled(&enabled) && enabled;
+  if(violation && (!axis->maxVeloViolationLogged_ || reenabled)) {
     printf("Safety %s: Axis %d, velo too high, disabling axis: "
            "traj=%.9g enc=%.9g limit=%.9g (trajViolation=%d encViolation=%d)\n",
            sName_, axis->axisId_, traj, enc, axis->veloMaxLimit_,
