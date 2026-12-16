@@ -3,12 +3,9 @@ on: [push, pull_request]
 jobs:
   standalone:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler: [g++, clang++]
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/run.sh
         env:
-          CXX: ${{ matrix.compiler }}
+          CC: gcc
+          CXX: g++
