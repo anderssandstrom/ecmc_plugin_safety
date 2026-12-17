@@ -4,7 +4,7 @@
 #-  bool       axesAtStandstill   : 1;
 
 record(longin,"${P}SS1-${NAME}-Stat"){
-  field(DESC, "SS1-${NAME}: Status Word")
+  field(DESC, "Status Word")
   field(PINI, "$(PINI=1)")
   field(DTYP, "asynInt32")
   field(INP,  "@asyn(PLUGIN.SAFETY.GROUP.$(NAME),$(ADDR=0),$(TIMEOUT=1))plugin.safety.ss1.$(NAME).status")
@@ -14,7 +14,7 @@ record(longin,"${P}SS1-${NAME}-Stat"){
 }
 
 record(mbbiDirect,"${P}SS1-${NAME}-Stat_"){
-  field(DESC, "SS1-${NAME}: Status Word mbbiD")
+  field(DESC, "Status Word mbbiD")
   field(PINI, "$(PINI=1)")
   field(INP,  "${P}SS1-${NAME}-Stat.VAL")
   field(FLNK, "${P}SS1-${NAME}-Err.PROC")
@@ -23,7 +23,7 @@ record(mbbiDirect,"${P}SS1-${NAME}-Stat_"){
 
 #  // bit 0 error
 record(bi,"${P}SS1-${NAME}-Err"){
-  field(DESC, "SS1-${NAME}: Error")
+  field(DESC, "Error")
   field(INP,  "${P}SS1-${NAME}-Stat_.B0")
   field(ZNAM, "OK")
   field(ONAM, "Error")
@@ -34,7 +34,7 @@ record(bi,"${P}SS1-${NAME}-Err"){
 
 #  // bit 1 rampDownCmdActive
 record(bi,"${P}SS1-${NAME}-RmpDwnCmdAct"){
-  field(DESC, "SS1-${NAME}: Ramp down cmd from safty PLC")
+  field(DESC, "Ramp down cmd from safety PLC")
   field(INP,  "${P}SS1-${NAME}-Stat_.B1")
   field(ZNAM, "Not Active")
   field(ONAM, "Active")
@@ -45,7 +45,7 @@ record(bi,"${P}SS1-${NAME}-RmpDwnCmdAct"){
 
 #  // bit 2 axesAtStandstill
 record(bi,"${P}SS1-${NAME}-AxsStndStllAct"){
-  field(DESC, "SS1-${NAME}: Axes at standstill")
+  field(DESC, "Axes at standstill")
   field(INP,  "${P}SS1-${NAME}-Stat_.B2")
   field(ZNAM, "Moving")
   field(ONAM, "Standstill")
@@ -56,7 +56,7 @@ record(bi,"${P}SS1-${NAME}-AxsStndStllAct"){
 
 #  // bit 3 reduce velo active
 record(bi,"${P}SS1-${NAME}-RedVeloCmdAct"){
-  field(DESC, "SS1-${NAME}: Reduce velo active")
+  field(DESC, "Reduce velo active")
   field(INP,  "${P}SS1-${NAME}-Stat_.B3")
   field(ZNAM, "Not Active")
   field(ONAM, "Active")
@@ -73,7 +73,7 @@ record(ai,"$(P)SS1-${NAME}-Dly") {
 
 
 record(stringin,"$(P)SS1-Grp${ID=0}-Nam") {
-    field(DESC, "Name of Grp ${ID=0}")
+    field(DESC, "Safety group name")
     field(VAL,  "${NAME}")
 }
 
