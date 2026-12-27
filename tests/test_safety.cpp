@@ -15,6 +15,7 @@ ecmcAxisBase* axes[ECMC_MAX_AXES]={&objects[0],&objects[1],&objects[2]};
 static std::array<int,3> stops{}, disables{}, limits{}, active{}, interlocks{};
 static std::array<double,3> maxVel{};
 static int reads=0;
+static bool watchHandover=false;
 static uint8_t ramp=0xff, limit=0xff, feedback=0xaa;
 static std::map<std::string,ecmcDataItem> io;
 void* getEcmcDataItem(char* name){auto it=io.find(name);return it==io.end()?nullptr:&it->second;}
@@ -25,7 +26,7 @@ int getAxisTrajVelo(int i,double* v){++reads;*v=objects[i].state.currentVelocity
 int getAxisEncVelo(int i,double* v){++reads;*v=objects[i].state.currentVelocityActual;return 0;}
 int setAxisEnable(int i,int v){if(!v)++disables[i];objects[i].state.statusWord_.enable=v;return 0;}
 int setAxisExtMaxVelo(int i,double v,int a){++limits[i];maxVel[i]=v;active[i]=a;return 0;}
-int setAxisEmergencyStopInterlock(int i,int v){++stops[i];interlocks[i]=v;return 0;}
+int setAxisEmergencyStopInterlock(int i,int v){++stops[i];if(watchHandover && i==0) assert(v!=0);interlocks[i]=v;return 0;}
 static std::array<double,3> emergencyDec{{10,20,30}};
 static bool failDecRead=false, failDecWrite=false;
 int getAxisEmergDeceleration(int i,double* v){if(failDecRead)return 1;*v=emergencyDec[i];return 0;}
@@ -198,6 +199,33 @@ int main(){
    ramp|=1u;ramp2|=1u;
    group.execute();group2.execute();
    assert(interlocks[0]==0 && emergencyDec[0]==10);
+ }
+ // Same-cycle handover at standstill, in both configured group orders.
+ for(bool reverse:{false,true}) {
+   ecmcSS1SafetyGroup* ordered[] = {reverse?&group2:&group, reverse?&group:&group2};
+   auto cycle=[&]() {
+     for(auto* g:ordered) g->sampleRampDown();
+     for(auto* g:ordered) if(g->rampDownRequested()) g->executeSampled();
+     for(auto* g:ordered) if(!g->rampDownRequested()) g->executeSampled();
+   };
+   for(bool fromSecond:{false,true}) {
+     enable(0);
+     objects[0].state.currentVelocitySetpoint=.1;
+     (fromSecond?ramp2:ramp)&=~1u;
+     cycle();
+     const double temporary=emergencyDec[0];
+     assert(interlocks[0]==1 && temporary<10);
+     objects[0].state.currentVelocitySetpoint=0;
+     (fromSecond?ramp2:ramp)|=1u;
+     (fromSecond?ramp:ramp2)&=~1u;
+     watchHandover=true;
+     cycle();
+     watchHandover=false;
+     assert(interlocks[0]==1 && emergencyDec[0]==temporary);
+     ramp|=1u;ramp2|=1u;
+     cycle();
+     assert(interlocks[0]==0 && emergencyDec[0]==10);
+   }
  }
 #ifdef EXPECT_DIRECT
  assert(reads==0);
