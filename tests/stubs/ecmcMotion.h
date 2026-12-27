@@ -7,3 +7,4 @@ int setAxisEnable(int,int);
 int setAxisExtMaxVelo(int,double,int);
 int setAxisEmergencyStopInterlock(int,int);
 int setAxisEmergDeceleration(int,double);
+int getAxisEmergDeceleration(int,double*);
