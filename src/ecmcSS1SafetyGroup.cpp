@@ -690,23 +690,30 @@ void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
       throw std::runtime_error( "Safety: Axis object NULL.");
     }
 
-    setAxisEmergencyStopInterlock((*saxis)->axisId_,stop);
-
-    if(!oldStop_ && stop) {
-      //Calcualte new deceleration if delay is defined and abs(velo) > 0
-      if(delayMs_ > 0) {
-        double velo = 0;
-        (*saxis)->readTraj(&velo);
-        velo = std::abs(velo);        
-        if(velo > 0) {          
-          double newEmergDec = velo / (ECMC_PLUGIN_RAMP_DOWN_TIME_RATIO * delayMs_ / 1000.0);
-          setAxisEmergDeceleration((*saxis)->axisId_,newEmergDec);
-          if(cfgDbgMode_) {
-            printf("Safety %s: Set new emergency deceleration %lf \n",sName_,newEmergDec);
-          }
+    auto* axis = *saxis;
+    if (!oldStop_ && stop && delayMs_ > 0 && !axis->emergDecOverridden_) {
+      double velo = 0;
+      double original = 0;
+      if (!axis->readTraj(&velo) && std::isfinite(velo) && std::abs(velo) > 0 &&
+          !getAxisEmergDeceleration(axis->axisId_, &original) &&
+          std::isfinite(original) && original > 0) {
+        const double dec = std::abs(velo) /
+            (ECMC_PLUGIN_RAMP_DOWN_TIME_RATIO * delayMs_ / 1000.0);
+        if (std::isfinite(dec) && dec > 0 &&
+            !setAxisEmergDeceleration(axis->axisId_, dec)) {
+          axis->savedEmergDec_ = original;
+          axis->emergDecOverridden_ = true;
         }
       }
-    } 
+    }
+    // Restore before clearing the interlock. A failed restore keeps the
+    // interlock asserted and is retried on subsequent cycles.
+    if (!stop && axis->emergDecOverridden_) {
+      if (!setAxisEmergDeceleration(axis->axisId_, axis->savedEmergDec_))
+        axis->emergDecOverridden_ = false;
+    }
+    setAxisEmergencyStopInterlock(axis->axisId_,
+                                  stop || axis->emergDecOverridden_);
   }
   oldStop_ = stop;
 }
