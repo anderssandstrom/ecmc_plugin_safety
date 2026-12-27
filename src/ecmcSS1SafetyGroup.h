@@ -96,6 +96,9 @@ class ecmcSS1SafetyGroup : public asynPortDriver {
                                 int standStillTimeMs,
                                 double veloMaxLimit);
   void                  execute();
+  void                  sampleRampDown();
+  bool                  rampDownRequested() const { return rampDownCmd_ != 0; }
+  void                  executeSampled();
   virtual asynStatus    readInt32(asynUser *pasynUser, epicsInt32 *value);
   std::string           getName();
 
