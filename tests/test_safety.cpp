@@ -27,8 +27,9 @@ int setAxisEnable(int i,int v){if(!v)++disables[i];objects[i].state.statusWord_.
 int setAxisExtMaxVelo(int i,double v,int a){++limits[i];maxVel[i]=v;active[i]=a;return 0;}
 int setAxisEmergencyStopInterlock(int i,int v){++stops[i];interlocks[i]=v;return 0;}
 static std::array<double,3> emergencyDec{{10,20,30}};
-int getAxisEmergDeceleration(int i,double* v){*v=emergencyDec[i];return 0;}
-int setAxisEmergDeceleration(int i,double v){emergencyDec[i]=v;return 0;}
+static bool failDecRead=false, failDecWrite=false;
+int getAxisEmergDeceleration(int i,double* v){if(failDecRead)return 1;*v=emergencyDec[i];return 0;}
+int setAxisEmergDeceleration(int i,double v){if(failDecWrite)return 1;emergencyDec[i]=v;return 0;}
 static void enable(int i){objects[i].state.statusWord_.enable=true;objects[i].state.statusWord_.enabled=true;}
 int main(){
  io["ec0.s1.ramp"].info.data=&ramp;
@@ -138,6 +139,36 @@ int main(){
    assert(emergencyDec[0]==10 && emergencyDec[1]==20 && emergencyDec[2]==30);
    assert(interlocks[0]==0);
  }
+ // Failed reads or writes must not replace the configured value.
+ for(int failure=0;failure<2;++failure) {
+   enable(0);
+   objects[0].state.currentVelocitySetpoint=.1;
+   failDecRead=failure==0;
+   failDecWrite=failure==1;
+   ramp&=~1u;
+   group.execute();
+   assert(interlocks[0]==1 && emergencyDec[0]==10);
+   failDecRead=failDecWrite=false;
+   objects[0].state.currentVelocitySetpoint=0;
+   group.execute();
+   ramp|=1u;
+   group.execute();
+   assert(interlocks[0]==0 && emergencyDec[0]==10);
+ }
+ // Restoration failure must retain the interlock and retry.
+ enable(0);
+ objects[0].state.currentVelocitySetpoint=.1;
+ ramp&=~1u;
+ group.execute();
+ const double temporary=emergencyDec[0];
+ objects[0].state.currentVelocitySetpoint=0;
+ ramp|=1u;
+ failDecWrite=true;
+ group.execute();
+ assert(interlocks[0]==1 && emergencyDec[0]==temporary);
+ failDecWrite=false;
+ group.execute();
+ assert(interlocks[0]==0 && emergencyDec[0]==10);
 #ifdef EXPECT_DIRECT
  assert(reads==0);
 #else
