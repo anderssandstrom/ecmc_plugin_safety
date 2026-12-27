@@ -143,17 +143,22 @@ int validate() {
 }
 
 int executeSafetyGroups() {
-
-  for(std::vector<ecmcSS1SafetyGroup*>::iterator psafetyGroup = safetyGroups.begin(); psafetyGroup != safetyGroups.end(); ++psafetyGroup) {
-    if(*psafetyGroup) {
-      try {
-        (*psafetyGroup)->execute();
-      }
-      catch(std::exception& e) {
-        printf("Safety: %s. Plugin will unload.\n",e.what());
-        return ECMC_PLUGIN_SAFETY_ERROR_CODE;
-      }
+  try {
+    if (safetyGroups.size() == 1) {
+      if (safetyGroups.front()) safetyGroups.front()->execute();
+      return 0;
     }
+    // Sample once, then acquire all new stop requests before releasing
+    // any old requests. No transient release on a same-cycle handover.
+    for (auto* group : safetyGroups)
+      if (group) group->sampleRampDown();
+    for (auto* group : safetyGroups)
+      if (group && group->rampDownRequested()) group->executeSampled();
+    for (auto* group : safetyGroups)
+      if (group && !group->rampDownRequested()) group->executeSampled();
+  } catch (std::exception& e) {
+    printf("Safety: %s. Plugin will unload.\n", e.what());
+    return ECMC_PLUGIN_SAFETY_ERROR_CODE;
   }
   return 0;
 }
