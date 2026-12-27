@@ -124,7 +124,9 @@ int main(){
    assert(temporary>0 && temporary<10);
    group.execute();
    assert(emergencyDec[0]==temporary);
-   // Release while moving: keep the interlock and temporary ramp.
+   // Exercise early release above the configured standstill threshold.
+   // The tiny trip velocity itself is already classified as standstill.
+   objects[0].state.currentVelocitySetpoint=.02;
    ramp|=1u;
    group.execute();
    assert(interlocks[0]==1 && emergencyDec[0]==temporary);
