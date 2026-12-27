@@ -123,11 +123,18 @@ int main(){
    assert(temporary>0 && temporary<10);
    group.execute();
    assert(emergencyDec[0]==temporary);
-   objects[0].state.currentVelocitySetpoint=0;
+   // Release while moving: keep the interlock and temporary ramp.
+   ramp|=1u;
+   group.execute();
+   assert(interlocks[0]==1 && emergencyDec[0]==temporary);
+   // A second trip before standstill must not overwrite the saved value.
+   ramp&=~1u;
    group.execute();
    assert(emergencyDec[0]==temporary);
    ramp|=1u;
+   objects[0].state.currentVelocitySetpoint=0;
    group.execute();
+   assert(!objects[0].state.statusWord_.enable);
    assert(emergencyDec[0]==10 && emergencyDec[1]==20 && emergencyDec[2]==30);
    assert(interlocks[0]==0);
  }
