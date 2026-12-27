@@ -709,8 +709,15 @@ void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
     // Restore before clearing the interlock. A failed restore keeps the
     // interlock asserted and is retried on subsequent cycles.
     if (!stop && axis->emergDecOverridden_) {
-      if (!setAxisEmergDeceleration(axis->axisId_, axis->savedEmergDec_))
-        axis->emergDecOverridden_ = false;
+      // A released input does not cancel an in-progress protective stop.
+      // Wait for standstill and disable before restoring the configuration.
+      if (checkAxisStandstill(axis)) {
+        int enabled = 1;
+        if (!setAxisEnable(axis->axisId_, 0) &&
+            !axis->readEnabled(&enabled) && !enabled &&
+            !setAxisEmergDeceleration(axis->axisId_, axis->savedEmergDec_))
+          axis->emergDecOverridden_ = false;
+      }
     }
     setAxisEmergencyStopInterlock(axis->axisId_,
                                   stop || axis->emergDecOverridden_);
