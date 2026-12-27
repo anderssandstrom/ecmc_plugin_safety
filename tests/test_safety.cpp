@@ -26,7 +26,9 @@ int getAxisEncVelo(int i,double* v){++reads;*v=objects[i].state.currentVelocityA
 int setAxisEnable(int i,int v){if(!v)++disables[i];objects[i].state.statusWord_.enable=v;return 0;}
 int setAxisExtMaxVelo(int i,double v,int a){++limits[i];maxVel[i]=v;active[i]=a;return 0;}
 int setAxisEmergencyStopInterlock(int i,int v){++stops[i];interlocks[i]=v;return 0;}
-int setAxisEmergDeceleration(int,double){return 0;}
+static std::array<double,3> emergencyDec{{10,20,30}};
+int getAxisEmergDeceleration(int i,double* v){*v=emergencyDec[i];return 0;}
+int setAxisEmergDeceleration(int i,double v){emergencyDec[i]=v;return 0;}
 static void enable(int i){objects[i].state.statusWord_.enable=true;objects[i].state.statusWord_.enabled=true;}
 int main(){
  io["ec0.s1.ramp"].info.data=&ramp;
@@ -111,6 +113,24 @@ int main(){
  ramp|=1;limit|=1;group.execute();
  for(int i=0;i<3;++i)assert(interlocks[i]==0);
  assert(active[1]==0&&active[2]==0);
+ // Consecutive trips must restore the original per-axis configuration.
+ for(double velocity:{.0001,.5}) {
+   enable(0);
+   objects[0].state.currentVelocitySetpoint=velocity;
+   ramp&=~1u;
+   group.execute();
+   const double temporary=emergencyDec[0];
+   assert(temporary>0 && temporary<10);
+   group.execute();
+   assert(emergencyDec[0]==temporary);
+   objects[0].state.currentVelocitySetpoint=0;
+   group.execute();
+   assert(emergencyDec[0]==temporary);
+   ramp|=1u;
+   group.execute();
+   assert(emergencyDec[0]==10 && emergencyDec[1]==20 && emergencyDec[2]==30);
+   assert(interlocks[0]==0);
+ }
 #ifdef EXPECT_DIRECT
  assert(reads==0);
 #else
