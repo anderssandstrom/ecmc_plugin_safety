@@ -169,6 +169,34 @@ int main(){
  failDecWrite=false;
  group.execute();
  assert(interlocks[0]==0 && emergencyDec[0]==10);
+ // Two groups sharing axis zero, with independent ramp inputs.
+ uint8_t ramp2=0xff, feedback2=0xaa;
+ io["ec0.s1.ramp2"].info.data=&ramp2;
+ io["ec0.s2.feedback2"].info.data=&feedback2;
+ char port2[]="test2";
+ ecmcSS1SafetyGroup group2("test2","ec0.s1.ramp2.0","ec0.s2.feedback2.0","empty",250,"",port2);
+ group2.addAxis(0,.01,0,-1);
+ group2.validate();
+ for(bool reverse:{false,true}) {
+   enable(0);
+   objects[0].state.currentVelocitySetpoint=.1;
+   ramp&=~1u;
+   group.execute();
+   const double first=emergencyDec[0];
+   group2.execute();
+   assert(interlocks[0]==1);
+   ramp2&=~1u;
+   group2.execute();
+   const double second=emergencyDec[0];
+   assert(second>first);
+   objects[0].state.currentVelocitySetpoint=0;
+   if(reverse) ramp2|=1u; else ramp|=1u;
+   group.execute();group2.execute();
+   assert(interlocks[0]==1 && emergencyDec[0]==second);
+   ramp|=1u;ramp2|=1u;
+   group.execute();group2.execute();
+   assert(interlocks[0]==0 && emergencyDec[0]==10);
+ }
 #ifdef EXPECT_DIRECT
  assert(reads==0);
 #else
