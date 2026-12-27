@@ -395,7 +395,7 @@ std::string ecmcSS1SafetyGroup::to_string(int value) {
 }
 
 // Ramp down and disable if safety interlock
-void ecmcSS1SafetyGroup::exeRampDown() {
+void ecmcSS1SafetyGroup::sampleRampDown() {
   uint64_t data = 0;
   // Read ramp down command from safety plc
   if(readBoundBit(ecEntryRampDown_, bitRampDown_,
@@ -426,6 +426,9 @@ void ecmcSS1SafetyGroup::exeRampDown() {
     }
   }
 
+}
+
+void ecmcSS1SafetyGroup::exeRampDown() {
   // set safety interlock in ecmc
   setAxesSafetyInterlocks(rampDownCmd_);
 
@@ -493,6 +496,11 @@ void ecmcSS1SafetyGroup::exeLimitVelo() {
 
 // Executed by ecmc rt thread.
 void ecmcSS1SafetyGroup::execute() {
+  sampleRampDown();
+  executeSampled();
+}
+
+void ecmcSS1SafetyGroup::executeSampled() {
   exeRampDown();
   exeLimitVelo();
 }
