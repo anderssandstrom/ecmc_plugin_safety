@@ -684,43 +684,61 @@ void ecmcSS1SafetyGroup::setAxesDisable() {
 }
 
 // Set safety interlock
-void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
-  for(std::vector<safetyAxis*>::iterator saxis = axes_.begin(); saxis != axes_.end(); ++saxis) {
-    if(!*saxis) {
-      throw std::runtime_error( "Safety: Axis object NULL.");
-    }
+namespace {
+struct SharedStop {
+  unsigned requests = 0;
+  double original = 0;
+  double applied = 0;
+  bool overridden = false;
+};
+// All safety groups execute serially in the ECMC RT thread.
+SharedStop sharedStops[ECMC_MAX_AXES];
+}
 
-    auto* axis = *saxis;
-    if (!oldStop_ && stop && delayMs_ > 0 && !axis->emergDecOverridden_) {
+void ecmcSS1SafetyGroup::setAxesSafetyInterlocks(int stop) {
+  for (auto* axis : axes_) {
+    if (!axis || axis->axisId_ < 0 || axis->axisId_ >= ECMC_MAX_AXES)
+      throw std::runtime_error("Safety: Invalid axis object.");
+    auto& shared = sharedStops[axis->axisId_];
+    if (stop && !axis->stopRequested_) {
+      axis->stopRequested_ = true;
+      ++shared.requests;
       double velo = 0;
-      double original = 0;
-      if (!axis->readTraj(&velo) && std::isfinite(velo) && std::abs(velo) > 0 &&
-          !getAxisEmergDeceleration(axis->axisId_, &original) &&
+      double original = shared.original;
+      if (delayMs_ > 0 && !axis->readTraj(&velo) &&
+          std::isfinite(velo) && std::abs(velo) > 0 &&
+          (shared.overridden || !getAxisEmergDeceleration(axis->axisId_, &original)) &&
           std::isfinite(original) && original > 0) {
         const double dec = std::abs(velo) /
             (ECMC_PLUGIN_RAMP_DOWN_TIME_RATIO * delayMs_ / 1000.0);
+        // Never weaken a ramp already requested by another group.
         if (std::isfinite(dec) && dec > 0 &&
+            (!shared.overridden || dec > shared.applied) &&
             !setAxisEmergDeceleration(axis->axisId_, dec)) {
-          axis->savedEmergDec_ = original;
-          axis->emergDecOverridden_ = true;
+          shared.original = original;
+          shared.applied = dec;
+          shared.overridden = true;
         }
       }
     }
-    // Restore before clearing the interlock. A failed restore keeps the
-    // interlock asserted and is retried on subsequent cycles.
-    if (!stop && axis->emergDecOverridden_) {
-      // A released input does not cancel an in-progress protective stop.
-      // Wait for standstill and disable before restoring the configuration.
-      if (checkAxisStandstill(axis)) {
+    if (!stop && axis->stopRequested_) {
+      // Only the last request owns recovery. Other active requests
+      // continue to hold the interlock and the temporary ramp.
+      if (shared.requests > 1) {
+        --shared.requests;
+        axis->stopRequested_ = false;
+      } else if (checkAxisStandstill(axis)) {
         int enabled = 1;
         if (!setAxisEnable(axis->axisId_, 0) &&
             !axis->readEnabled(&enabled) && !enabled &&
-            !setAxisEmergDeceleration(axis->axisId_, axis->savedEmergDec_))
-          axis->emergDecOverridden_ = false;
+            (!shared.overridden ||
+             !setAxisEmergDeceleration(axis->axisId_, shared.original))) {
+          shared = SharedStop{};
+          axis->stopRequested_ = false;
+        }
       }
     }
-    setAxisEmergencyStopInterlock(axis->axisId_,
-                                  stop || axis->emergDecOverridden_);
+    setAxisEmergencyStopInterlock(axis->axisId_, shared.requests != 0);
   }
   oldStop_ = stop;
 }
